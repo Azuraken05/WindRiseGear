@@ -1,0 +1,18 @@
+name: WindRiseDungeons
+version: 1.2.0
+main: me.windrise.dungeons.DungeonsPlugin
+api-version: '26.3'
+softdepend: [Vault, DiscordSRV, WindRiseGear]
+commands:
+  dungeon:
+    description: Enter the Infinite Changing-Terrain Dungeon
+    aliases: [dg, tower]
+    usage: /dungeon [start [floor] [arena] | arenas | invite <player> | accept | leave | top | setexit | reload]
+    permission: windrisedungeons.use
+permissions:
+  windrisedungeons.admin:
+    description: Admin commands for WindRiseDungeons
+    default: op
+  windrisedungeons.use:
+    description: Basic player commands for WindRiseDungeons
+    default: true

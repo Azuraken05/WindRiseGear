@@ -1,0 +1,4 @@
+# Maximum milliseconds spent placing or restoring blocks per server tick
+max-ms-per-tick: 8
+# Seconds before a pending /wrbuild paste confirmation expires
+confirm-timeout-seconds: 30

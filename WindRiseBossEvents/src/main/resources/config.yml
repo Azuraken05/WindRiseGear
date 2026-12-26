@@ -1,0 +1,54 @@
+# WindRiseBossEvents - Automatic hourly random boss spawns + DiscordSRV announcements
+
+schedule:
+  # Wall-clock timezone for hourly boss spawns (Philippine Time = Asia/Manila, UTC+8)
+  timezone: "Asia/Manila"
+  # Spawn every N hours on the clock (1 = every hour at :00 PHT; 5m countdown starts at :55 PHT)
+  interval-hours: 1
+  # Minute of the hour when the boss spawns (0 = :00, e.g. 1:00 PM, 2:00 PM, 3:00 PM PHT)
+  spawn-minute: 0
+  # Minimum online players required for auto-spawn
+  min-players-online: 1
+  # Players have 5 minutes (300 seconds) to join before the boss spawns
+  countdown-seconds: 300
+  # Re-notify players at these remaining seconds (includes the 20-second warning!)
+  notify-at-seconds: [60, 20, 10, 5, 4, 3, 2, 1]
+  # If false, players won't know which boss it is until it spawns
+  reveal-boss-during-countdown: false
+  # Despawn the boss if nobody defeats it within 25 minutes (0 = never)
+  despawn-timeout-minutes: 25
+
+arena:
+  # Deaths within this radius of the boss spawn point count as slain by the boss
+  # (catches spell/AOE kills where Minecraft doesn't credit a direct mob killer)
+  radius: 60
+  # Allow /boss join even when no boss is currently active
+  allow-join-when-idle: true
+  # Strike cosmetic lightning (no fire/damage) when the boss spawns
+  lightning-effect: true
+
+pool:
+  include-harbingers: true
+  include-mahoraga: true
+  include-meta: true
+  # Avoid repeating any of the last N bosses spawned automatically
+  avoid-recent-count: 3
+  # Optional boss IDs to never pick automatically (e.g. ["dottore", "meta"])
+  blacklist: []
+  # Optional whitelist: if non-empty, ONLY these boss IDs will be picked randomly
+  whitelist: []
+
+discord:
+  enabled: true
+  # DiscordSRV game channel name (matches Channels in DiscordSRV/config.yml)
+  channel-name: "global"
+  # Optional explicit Discord channel ID (overrides channel-name if set)
+  channel-id: ""
+  # Optional role ping prepended to boss-appeared messages (e.g. "<@&ROLE_ID>")
+  role-ping: ""
+  messages:
+    boss-countdown: "⏳ **BOSS INCOMING!** A random boss will invade the Boss Arena in **{time}** ({spawn_time} PHT)! Jump in-game and run `/boss join`!"
+    boss-appeared: "⚔️ **BOSS APPEARED!** **{boss}** has invaded the Boss Arena! Jump in-game and run `/boss join` to fight!"
+    player-slain: "💀 **{player}** was slain by **{boss}** in the Boss Arena! (Victims: {deaths})"
+    boss-defeated: "🏆 **BOSS DEFEATED!** **{boss}** was slain by **{killer}** in {time}! (Player deaths: {deaths})"
+    boss-escaped: "⏳ **{boss}** vanished from the Boss Arena after {time} without being defeated."

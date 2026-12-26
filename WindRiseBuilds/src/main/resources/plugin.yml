@@ -1,0 +1,13 @@
+name: WindRiseBuilds
+version: 1.0.0
+main: me.windrise.builds.BuildsPlugin
+api-version: '26.3'
+commands:
+  wrbuild:
+    description: Paste, undo, and manage Sponge schematics
+    usage: /wrbuild <list | paste <name> [air] [confirm] | undo | cancel>
+    permission: windrisebuilds.admin
+permissions:
+  windrisebuilds.admin:
+    description: Admin commands for WindRiseBuilds
+    default: op

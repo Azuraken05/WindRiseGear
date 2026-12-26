@@ -1,0 +1,13 @@
+# List of safe zones where natural/spawner/raid hostile mob spawns are blocked.
+# Plugin/custom/command spawns (such as wave event mobs) are never cancelled.
+# Example entry:
+# zones:
+#   - name: lobby
+#     world: world
+#     center-x: 0
+#     center-z: 0
+#     radius: 85
+#     # Optional Y limits:
+#     # min-y: 50
+#     # max-y: 160
+zones: []

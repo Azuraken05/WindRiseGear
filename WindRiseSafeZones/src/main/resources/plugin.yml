@@ -1,0 +1,13 @@
+name: WindRiseSafeZones
+version: 1.0.0
+main: me.windrise.safezones.SafeZonesPlugin
+api-version: '26.3'
+commands:
+  safezone:
+    description: Manage hostile-mob-free safe zones
+    usage: /safezone <add <name> <radius> | remove <name> | list | reload>
+    permission: windrisesafezones.admin
+permissions:
+  windrisesafezones.admin:
+    description: Admin commands for WindRiseSafeZones
+    default: op

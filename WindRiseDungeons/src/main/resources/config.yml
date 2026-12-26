@@ -1,0 +1,53 @@
+# WindRiseDungeons - Infinite Procedural Changing-Terrain Dungeon
+
+world-name: "windrise_dungeons"
+
+party:
+  max-size: 4
+  team-lives: 3
+  invite-timeout-seconds: 60
+
+checkpoints:
+  # Unlocks a permanent checkpoint every N floors (e.g. 1, 11, 21, 31, 41, 51...)
+  interval: 10
+
+scaling:
+  base-mobs: 6
+  mobs-per-floor: 0.35
+  max-alive-per-room: 25
+  hp-per-floor: 0.08
+  hp-per-extra-player: 0.25
+  dmg-per-floor: 0.03
+  dmg-max-mult: 4.0
+  # Every 10th floor spawns a Mini-Boss; every 50th floor spawns an OP multi-phase Sovereign
+  miniboss-every: 10
+  op-boss-every: 50
+  # Effective HP uses virtual mitigation beyond Minecraft's 1024 HP cap (scales infinitely!)
+  op-boss-base-effective-hp: 700.0
+  op-boss-hp-per-50-floors: 700.0
+
+rewards:
+  money-per-floor: 2000.0
+  money-floor-growth: 0.04
+  miniboss-bonus-money: 10000.0
+  miniboss-core-chance: 0.20
+  # Multiplied by tier (Floor 50 = 1x, Floor 100 = 2x, Floor 150 = 3x...)
+  op-boss-bonus-money-per-tier: 100000.0
+
+discord:
+  enabled: true
+  channel-name: "global"
+  channel-id: ""
+  op-boss-clear-message: "🏰 **DUNGEON FLOOR {floor} CONQUERED!** **{players}** defeated **{boss}** in the Infinite Dungeon!"
+
+schematics:
+  enabled: true
+  # Chance (0.0 - 1.0) for a regular floor to use a schematic arena
+  chance-regular-floor: 0.65
+  # Allow schematic arenas on OP Boss floors (50, 100, 150+)
+  use-on-op-boss: true
+  # Preferred schematic IDs for OP Boss floors (empty = any loaded schematic)
+  op-boss-schematics:
+    - "graveyard-arena"
+    - "kamisatoestate"
+    - "dawnwinerygenshinnointerior"

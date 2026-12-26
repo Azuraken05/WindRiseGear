@@ -1,0 +1,38 @@
+name: WindRiseGear
+version: 1.5.0
+main: me.windrise.gear.GearPlugin
+api-version: '26.3'
+depend: [Vault]
+softdepend: [PlaceholderAPI, Jobs, GriefPrevention]
+commands:
+  wgear:
+    description: Open WindRise gear shop or manage WindRiseGear
+    usage: /wgear [buy <piece> | give <player> <item> | reload]
+    permission: windrisegear.use
+  central:
+    description: Teleport to Central or manage the Central area
+    usage: /central [set | radius <n> | npc <spawn|remove|list> | menu]
+    permission: windrisegear.use
+  daily:
+    description: Claim your daily login reward
+    usage: /daily
+    permission: windrisegear.use
+  menu:
+    description: Open the WindRise server hub menu
+    usage: /menu [item]
+    permission: windrisegear.use
+  leaderboard:
+    description: View WindRise server leaderboards
+    usage: /leaderboard
+    permission: windrisegear.use
+  wave:
+    description: Join or manage Wave Events
+    usage: /wave [join | setcenter | radius <n> | start [waves] | stop]
+    permission: windrisegear.use
+permissions:
+  windrisegear.admin:
+    description: Admin commands for WindRiseGear
+    default: op
+  windrisegear.use:
+    description: Basic player commands for WindRiseGear
+    default: true

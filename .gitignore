@@ -1,0 +1,38 @@
+# Gradle
+.gradle/
+**/.gradle/
+build/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Compiled outputs & binaries
+bin/
+**/bin/
+*.jar
+*.class
+
+# JVM crash & replay logs
+hs_err_pid*.log
+replay_pid*.log
+
+# IDE & editor files
+.vscode/
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Runtime plugin data (if ever copied into workspace)
+**/data.yml
+
+# Excluded for public repository
+schemes/
+*.schem
+*.schematic
+*.rar
+ShopUpdate/

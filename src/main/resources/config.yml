@@ -1,0 +1,290 @@
+prices:
+  helmet: 250000
+  chestplate: 250000
+  leggings: 250000
+  boots: 250000
+cores-per-armor-piece: 1
+# A mob with at least this much max health drops a Boss Core to its killer
+boss-min-health: 500
+
+# Additional armor tiers in the Armor Smith (/wgear).
+# WindRise Netherite (Tier 3) uses the top-level prices and cores-per-armor-piece above.
+armor-tiers:
+  windwalker:
+    extra-health: 2.0
+    damage-reduction-percent: 2.0
+    cores-per-piece: 0
+    prices:
+      helmet: 35000
+      chestplate: 35000
+      leggings: 35000
+      boots: 35000
+  stormguard:
+    extra-health: 3.0
+    damage-reduction-percent: 3.5
+    cores-per-piece: 0
+    prices:
+      helmet: 100000
+      chestplate: 100000
+      leggings: 100000
+      boots: 100000
+
+central:
+  cooldown-seconds: 30
+  warmup-seconds: 5
+  zone:
+    enabled: true
+    # Square radius (in blocks) around /central set (matches /safezone radius)
+    radius: 90
+    no-pvp: true
+    no-hunger: true
+    no-fall-damage: true
+    # Potion amplifier: 0 = Speed I, 1 = Speed II, -1 = disabled
+    speed-amplifier: 0
+  welcome:
+    title: "&b&lWelcome to WindRise!"
+    subtitle: "&7Use your Server Menu or /menu to get started"
+    chat:
+      - "&8&m----------------------------------------"
+      - "&b&lWelcome to WindRise!"
+      - "&7Open the hub anytime with &f/menu &7or your &bServer Menu &7star."
+      - "&7Teleport to the hub with &f/central&7."
+      - "&7Check special armor with &f/wgear &7and leaderboards with &f/leaderboard&7."
+      - "&8&m----------------------------------------"
+  menu:
+    title: "&bWindRise Hub"
+    jobs-command: "jobs browse"
+    # Command run as the player for the Classes button (leave empty to hide the button)
+    classes-command: "class"
+    shop-command: "shop"
+    # Runs EssentialsC's /rtp command (leave empty to hide the Wilderness RTP button)
+    rtp-command: "rtp"
+    # Runs WindRiseDungeons's /dungeon command (leave empty to hide the Infinite Dungeon button)
+    dungeon-command: "dungeon"
+    item-name: "&bServer Menu"
+    item-lore:
+      - "&7Right-click to open the WindRise Hub"
+      - "&8Cannot be dropped | Kept on death"
+  npcs:
+    # Command run when clicking the Wave Commander NPC while no wave event is active
+    wave-idle-command: "warp monsterwave"
+    # Command run when clicking the Boss Arena NPC
+    boss-command: "boss join"
+
+guide:
+  title: "&bNew Player Guide"
+  topics:
+    jobs:
+      title: "&aJobs"
+      material: IRON_PICKAXE
+      lines:
+        - "&7Join jobs to earn steady money as you play."
+        - "&7Open the Jobs menu with &f/jobs browse"
+        - "&7or from the &bWindRise Hub &7(/menu)."
+        - "&7Level up your jobs to climb &f/leaderboard&7!"
+    classes:
+      title: "&dClasses"
+      material: ENCHANTED_BOOK
+      lines:
+        - "&7Choose a class to unlock special abilities."
+        - "&7Use &f/class &7or click the Classes button"
+        - "&7in the &bWindRise Hub &7(/menu)."
+        - "&7Combine your class skills with WindRise armor!"
+    shop:
+      title: "&bArmor Shop"
+      material: NETHERITE_CHESTPLATE
+      lines:
+        - "&7Open the special armor shop with &f/wgear&7."
+        - "&7Each WindRise piece gives &c+2.5 hearts"
+        - "&7and &a5% less damage &7taken."
+        - "&7Requires money and Boss Cores to purchase."
+    boss-arena:
+      title: "&cBoss Arena"
+      material: NETHER_STAR
+      lines:
+        - "&7Powerful mobs with high health drop &bBoss Cores&7."
+        - "&7Boss Cores are needed to craft-free buy WindRise armor."
+        - "&7Every boss kill counts toward &f/leaderboard&7."
+        - "&7Bring friends and gear up before fighting!"
+    wave-events:
+      title: "&6Wave Events"
+      material: IRON_SWORD
+      lines:
+        - "&7Random wave events announce with a countdown."
+        - "&7Use &f/wave join &7or &f/central &7to reach the arena."
+        - "&7Survive up to 50 waves and defeat the bosses!"
+        - "&7Deal enough damage to earn money and Boss Core chances."
+    earn-money:
+      title: "&eHow to Earn Money"
+      material: GOLD_INGOT
+      lines:
+        - "&71. Work in &aJobs &7(/jobs browse)."
+        - "&72. Fight in &6Wave Events &7(/wave join)."
+        - "&73. Hunt bosses for &bBoss Cores &7and rewards."
+        - "&74. Check the richest players on &f/leaderboard&7!"
+
+rankings:
+  refresh-interval-minutes: 5
+  # Set to true to log matched boss kills at INFO level for testing
+  debug-boss-kills: false
+  # Optional list of custom boss name substrings (case-insensitive)
+  # Example: ["Ancient Golem", "Shadow King"]
+  boss-names: []
+  placeholders:
+    # ClassMage 1.4 does not register any PlaceholderAPI placeholders.
+    # Leave empty to hide the Highest Class Level board.
+    class-level: ""
+    # Jobs Reborn total level placeholder (leave empty to hide the board).
+    # WindRiseGear caches each player's last-seen value in data.yml for offline rankings.
+    job-level: "%jobsr_user_totallevels%"
+
+wave:
+  schedule:
+    min-minutes: 45
+    max-minutes: 90
+    min-players-online: 2
+  # Weighted random event lengths (used by scheduled events and /wave start)
+  length-options:
+    - waves: 5
+      weight: 30
+    - waves: 15
+      weight: 30
+    - waves: 20
+      weight: 20
+    - waves: 35
+      weight: 15
+    - waves: 50
+      weight: 5
+  countdown-seconds: 120
+  admin-empty-arena-countdown-seconds: 15
+  between-waves-seconds: 10
+  # Per-wave time limit in seconds (event ends if a single wave is not cleared in time)
+  wave-time-limit-seconds: 120
+  empty-arena-grace-seconds: 20
+  # Maximum wave mobs allowed alive in the arena at once (remaining spawn in batches)
+  max-alive: 40
+  scaling:
+    base-mobs-per-wave: 6
+    mobs-per-wave-growth: 1.5
+    mobs-per-extra-player: 3
+    health-multiplier-base: 1.0
+    health-multiplier-per-wave: 0.12
+    health-multiplier-per-player: 0.25
+    health-multiplier-max: 6.0
+    damage-multiplier-base: 1.0
+    damage-multiplier-per-wave: 0.06
+    damage-multiplier-per-player: 0.10
+    damage-multiplier-max: 3.0
+  # Wave bands unlock mob types. Creepers, ghasts, and ravagers are blocked for safety.
+  tiers:
+    - min-wave: 1
+      max-wave: 5
+      mobs: [ZOMBIE, SKELETON, SPIDER]
+    - min-wave: 6
+      max-wave: 12
+      mobs: [HUSK, STRAY, CAVE_SPIDER]
+    - min-wave: 13
+      max-wave: 25
+      mobs: [WITHER_SKELETON, PILLAGER, VINDICATOR, PIGLIN_BRUTE]
+    - min-wave: 26
+      max-wave: 999
+      mobs: [EVOKER, BLAZE, WITCH, BREEZE]
+  # Potion effects and armor progression starting at start-wave (items never drop)
+  buffs:
+    start-wave: 10
+    effects:
+      speed-wave: 10
+      strength-wave: 15
+      resistance-wave: 22
+      max-amplifier: 2
+    armor:
+      iron-wave: 10
+      diamond-wave: 20
+      netherite-wave: 35
+  boss:
+    # Every Nth wave spawns a mini-boss; the final wave spawns a stronger final boss with minions
+    miniboss-every-waves: 5
+    type: ZOMBIE
+    miniboss-name: "&c&lWave Mini-Boss"
+    final-boss-name: "&4&lFinal Wave Boss"
+    base-health: 200.0
+    miniboss-health-scale: 1.0
+    final-boss-health-scale: 2.0
+    damage-multiplier: 1.5
+    final-boss-damage-multiplier: 2.0
+    minions-base: 3
+    minions-per-extra-player: 1
+    final-boss-minions-base: 6
+    final-boss-minions-per-extra-player: 2
+  rewards:
+    min-damage: 20.0
+    # Pay players who earned rewards before dying when they die mid-event
+    keep-rewards-on-death: true
+    # Per-wave payout = money-per-wave * (1 + money-wave-growth * (wave - 1))
+    money-per-wave: 10000.0
+    money-wave-growth: 0.03
+    # Extra completion bonus paid on clearing the final wave = completion-bonus-per-wave * total-waves
+    completion-bonus-per-wave: 5000.0
+    # Boss Core chance increases with each mini-boss killed
+    boss-core-base-chance: 0.15
+    boss-core-per-miniboss: 0.10
+    boss-core-max-chance: 1.0
+    # Guaranteed Boss Core from final boss on events of at least this many waves
+    guaranteed-final-boss-min-waves: 20
+    # Rolled every 5 cleared waves for eligible players
+    milestones:
+      - material: DIAMOND
+        amount: 3
+        min-wave: 5
+        chance: 1.0
+      - material: GOLDEN_APPLE
+        amount: 2
+        min-wave: 5
+        chance: 0.8
+      - material: NETHERITE_SCRAP
+        amount: 1
+        min-wave: 10
+        chance: 0.65
+      - material: TOTEM_OF_UNDYING
+        amount: 1
+        min-wave: 15
+        chance: 0.35
+      - material: ENCHANTED_GOLDEN_APPLE
+        amount: 1
+        min-wave: 25
+        chance: 0.15
+
+daily:
+  title: "&6Daily Login Rewards"
+  join-reminder: true
+  days:
+    1:
+      money: 2500
+      items:
+        - "COOKED_BEEF:8"
+    2:
+      money: 5000
+      items:
+        - "EXPERIENCE_BOTTLE:16"
+    3:
+      money: 7500
+      items:
+        - "GOLDEN_APPLE:2"
+    4:
+      money: 10000
+      items:
+        - "DIAMOND:4"
+    5:
+      money: 15000
+      items:
+        - "NETHERITE_SCRAP:2"
+    6:
+      money: 20000
+      items:
+        - "GOLDEN_APPLE:4"
+        - "EXPERIENCE_BOTTLE:32"
+    7:
+      money: 50000
+      items:
+        - "BOSS_CORE:1"
+        - "TOTEM_OF_UNDYING:1"

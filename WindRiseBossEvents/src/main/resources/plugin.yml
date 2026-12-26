@@ -1,0 +1,18 @@
+name: WindRiseBossEvents
+version: 1.1.0
+main: me.windrise.bossevents.BossEventsPlugin
+api-version: '26.3'
+softdepend: [HarbingerBosses, MahoragaBoss, MetaBoss, DiscordSRV]
+commands:
+  bossevent:
+    description: Join or manage scheduled random Boss Arena events
+    aliases: [boss, bevent]
+    usage: /boss <join | status | list | setspawn | setjoin | spawn [now] [id] | stop | reload>
+    permission: windrisebossevents.use
+permissions:
+  windrisebossevents.admin:
+    description: Admin commands for WindRiseBossEvents
+    default: op
+  windrisebossevents.use:
+    description: Basic player commands for WindRiseBossEvents
+    default: true
