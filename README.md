@@ -2,6 +2,8 @@
 
 A collection of 5 custom **Paper / Purpur 26.3** plugins built with **Java 25** and **Gradle** (Kotlin DSL). All player-facing UIs use **chest-style inventory GUIs, items, and plain commands** for full **Java + Bedrock (Geyser/Floodgate)** compatibility — no anvil/sign inputs, dialogs, or hotbar-key requirements.
 
+> **New to installing these plugins?** See the step-by-step **[Server Folder Setup Guide (`SETUP.md`)](SETUP.md)** for the `plugins/` layout, configuration tips, and in-game setup commands.
+
 ## Plugins Overview
 
 | Plugin | Version | Folder | Dependencies | Summary |
