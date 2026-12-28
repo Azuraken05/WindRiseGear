@@ -1,6 +1,6 @@
 # WindRise Plugin Suite — Server Folder Setup Guide
 
-This guide walks server owners through the exact `plugins/` folder layout, resource pack setup, configuration steps, and in-game setup commands for all 6 WindRise plugins.
+This guide walks server owners through the exact `plugins/` folder layout, resource pack setup, configuration steps, and in-game setup commands for all 7 WindRise plugins.
 
 ---
 
@@ -32,7 +32,7 @@ server/
     │   ├── config.yml              # Prices, armor tiers, hub menu, guide, rankings, waves, daily rewards
     │   └── data.yml                # Auto-saved player data, Central location, Wave arena, boss/wave stats
     │
-    ├── WindRiseDungeons-1.4.1.jar
+    ├── WindRiseDungeons-1.4.2.jar
     ├── WindRiseDungeons/
     │   ├── config.yml              # Scaling, rewards, loot chances, broadcasts, Discord alerts, schematics
     │   ├── data.yml                # Auto-saved dungeon exit, best floors, player names
@@ -45,9 +45,15 @@ server/
     │   ├── config.yml              # Timezone (Asia/Manila), countdown, despawn timer, boss pool, Discord
     │   └── data.yml                # Auto-saved boss spawn point & /boss join location
     │
-    ├── WindRiseBosses-1.0.0.jar
+    ├── WindRiseBosses-1.2.0.jar
     ├── WindRiseBosses/
     │   └── config.yml              # El Silbon & Krampus stats, cooldowns, drops, sounds, messages
+    │
+    ├── WindRiseBossWeapons-2.2.0.jar  # Remove any legacy BossWeapons-1.0.0*.jar!
+    ├── BossWeapons/
+    │   ├── config.yml              # Damage scale, cooldowns, mobile controls, protection, pity system
+    │   ├── pity.yml                # Auto-saved per-player Boss Weapon Pity progress & stats
+    │   └── players.yml             # Auto-saved Mobile Mode toggles
     │
     ├── WindRiseBuilds-1.0.0.jar
     ├── WindRiseBuilds/
@@ -69,7 +75,7 @@ server/
             └── windrise_armor.json
 ```
 
-> **Note:** You can install any combination of these plugins independently. You do **not** need all 6 if you only want specific features (`WindRiseGear` automatically reads `WindRiseDungeons/data.yml` for **Deepest Dungeon** rankings, and `WindRiseBossEvents` automatically detects `WindRiseBosses` when both are installed).
+> **Note:** You can install any combination of these plugins independently. You do **not** need all 7 if you only want specific features (`WindRiseGear` automatically reads `WindRiseDungeons/data.yml` for **Deepest Dungeon** rankings, `WindRiseBossEvents` automatically detects `WindRiseBosses`, and `WindRiseBosses` automatically hands off weapon abilities when `BossWeapons` is installed).
 
 ---
 
@@ -104,6 +110,11 @@ server/
    - `plugins/WindRiseBosses/config.yml`:
      - `sounds.use-vanilla-fallback`: `true`.
      - Adjust `silbon.*` and `krampus.*` HP, armor, damage, cooldowns, drops, and messages.
+   - `plugins/BossWeapons/config.yml` (`WindRiseBossWeapons`):
+     - `settings.*`: `damage-scale`, `cooldown-mult`, `max-targets`, `auto-upgrade-on-hold`.
+     - `mobile.*`: `double-tap-window-ms`, `auto-detect-bedrock`, `offhand-swap-ult`, `actionbar-hud`.
+     - `protection.*`: `respect-safezones`, `allow-pvp-skills`.
+     - `pity.*`: `enabled`, `hard-pity` (`10`), `soft-pity-start` (`6`), `base-chance` (`5.0`), `soft-pity-step` (`15.0`), `min-damage` (`10.0`), `broadcast-pity-drops`.
 7. **Start the server** and check the console for clean enable messages from each plugin.
 
 ---
@@ -166,6 +177,16 @@ Spawn whichever clickable Hub NPCs you want (stand where the NPC should face):
 /dungeon testloot 50           # preview Floor 50 Mythic loot rolls
 ```
 
+### F. Test Boss Weapons & Pity System (`WindRiseBossWeapons`)
+```text
+/bw list                       # list all 53 boss weapon IDs
+/bw give childe                # give yourself a Mythic boss weapon (e.g. Delusion Unleashed)
+/bw info                       # inspect Passive, [Use], and [Ult] of held weapon
+/bw mobilemode                 # toggle Bedrock/mobile double-tap Ultimate trigger
+/pity                          # check your shared Boss Weapon Pity progress
+/bw setpity <player> 9         # test guaranteed 10/10 Mythic Pity Drop on next boss kill
+```
+
 ---
 
 ## 5. Permissions
@@ -176,6 +197,7 @@ Spawn whichever clickable Hub NPCs you want (stand where the NPC should face):
 | `WindRiseDungeons` | `windrisedungeons.use` | `windrisedungeons.admin` |
 | `WindRiseBossEvents` | `windrisebossevents.use` | `windrisebossevents.admin` |
 | `WindRiseBosses` | — | `wrboss.admin` |
+| `BossWeapons` (`WindRiseBossWeapons`) | `bossweapons.use` | `bossweapons.admin` |
 | `WindRiseBuilds` | — | `windrisebuilds.admin` |
 | `WindRiseSafeZones` | — | `windrisesafezones.admin` |
 
@@ -185,6 +207,6 @@ Spawn whichever clickable Hub NPCs you want (stand where the NPC should face):
 
 1. Stop your server.
 2. Delete only the old `.jar` file (e.g. `WindRiseDungeons-1.2.0.jar`) and drop the new `.jar` into `plugins/`.
-3. **Do NOT delete `data.yml`** — it stores your saved hub coordinates, boss/wave spawn points, leaderboards, daily streaks, and dungeon checkpoints.
+3. **Do NOT delete `data.yml`, `pity.yml`, or `players.yml`** — they store your saved hub coordinates, boss/wave spawn points, leaderboards, daily streaks, dungeon checkpoints, Boss Weapon Pity progress, and Mobile Mode toggles.
 4. Either merge new options from the updated default `config.yml` or back up your old `config.yml`, regenerate a fresh one on startup, and copy your custom values over.
 5. Start the server and run each plugin's `reload` command after any config edits.
