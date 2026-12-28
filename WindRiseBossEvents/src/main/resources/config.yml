@@ -31,6 +31,7 @@ pool:
   include-harbingers: true
   include-mahoraga: true
   include-meta: true
+  include-windrisebosses: true
   # Avoid repeating any of the last N bosses spawned automatically
   avoid-recent-count: 3
   # Optional boss IDs to never pick automatically (e.g. ["dottore", "meta"])

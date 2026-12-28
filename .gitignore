@@ -35,4 +35,8 @@ schemes/
 *.schem
 *.schematic
 *.rar
+*.zip
+*.mcpack
+*.pem
 ShopUpdate/
+BossesUpdate/output/

@@ -34,11 +34,27 @@ rewards:
   # Multiplied by tier (Floor 50 = 1x, Floor 100 = 2x, Floor 150 = 3x...)
   op-boss-bonus-money-per-tier: 100000.0
 
+loot:
+  # Enable special combat/wearable passive effects on Dungeon Relics
+  relic-effects-enabled: true
+  # Chance for a regular (non-milestone, non-boss) floor to spawn a Treasure Chest
+  regular-floor-chest-chance: 0.35
+  # Broadcast rare drops (Rare Tomes, Named Relics, Mythic Relics, Boss Cores, Heavy Cores) server-wide
+  broadcast-rare-drops: true
+  # Every 5th floor bonus rolls
+  milestone-book-chance: 0.45
+  milestone-xp-bottle-chance: 0.25
+  milestone-template-chance: 0.15
+  # Every 10th floor Mini-Boss bonus rolls (always includes 1 enchanted book)
+  miniboss-relic-chance: 0.50
+  miniboss-heavy-core-chance: 0.10
+
 discord:
   enabled: true
   channel-name: "global"
   channel-id: ""
   op-boss-clear-message: "🏰 **DUNGEON FLOOR {floor} CONQUERED!** **{players}** defeated **{boss}** in the Infinite Dungeon!"
+  mythic-drop-message: "✨ **MYTHIC DUNGEON DROP!** **{player}** pulled **{item}** on Floor {floor} of the Infinite Dungeon!"
 
 schematics:
   enabled: true

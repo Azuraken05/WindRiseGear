@@ -1,0 +1,8 @@
+{
+  "pack": {
+    "description": "WindRise Bosses (El Silbon & Krampus)",
+    "min_format": [75, 0],
+    "max_format": [999, 0],
+    "pack_format": 84
+  }
+}

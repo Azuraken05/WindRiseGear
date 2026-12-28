@@ -1,0 +1,26 @@
+{
+  "boss.silbon.whistle": {
+    "category": "hostile",
+    "sounds": [
+      {"name": "windrise:boss/silbon/whistle", "stream": false}
+    ]
+  },
+  "boss.silbon.ambient": {
+    "category": "hostile",
+    "sounds": [
+      {"name": "windrise:boss/silbon/ambient", "stream": false}
+    ]
+  },
+  "boss.krampus.chains": {
+    "category": "hostile",
+    "sounds": [
+      {"name": "windrise:boss/krampus/chains", "stream": false}
+    ]
+  },
+  "boss.krampus.roar": {
+    "category": "hostile",
+    "sounds": [
+      {"name": "windrise:boss/krampus/roar", "stream": false}
+    ]
+  }
+}

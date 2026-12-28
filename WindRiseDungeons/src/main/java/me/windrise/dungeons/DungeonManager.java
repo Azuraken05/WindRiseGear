@@ -6,23 +6,29 @@ import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.title.Title;
 import net.milkbowl.vault.economy.Economy;
 import org.bukkit.*;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.Directional;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Fireball;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.block.BlockBreakEvent;
-import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.block.*;
 import org.bukkit.event.entity.*;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.*;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
@@ -66,6 +72,11 @@ public final class DungeonManager implements CommandExecutor, TabCompleter, List
         DungeonBossController.OpBossState bossState;
         BossBar floorBar;
 
+        Location chestBlockLoc = null;
+        BlockData chestOriginalData = null;
+        final Map<UUID, List<ItemStack>> floorChestLoot = new HashMap<>();
+        final Set<UUID> claimedFloorChest = new HashSet<>();
+
         DungeonRun(String runId, int slotIndex, int startFloor, int lives) {
             this.runId = runId;
             this.slotIndex = slotIndex;
@@ -85,6 +96,7 @@ public final class DungeonManager implements CommandExecutor, TabCompleter, List
     private final ChamberGenerator generator;
     private final SchematicArenaManager schematicManager;
     private final DungeonBossController bossController;
+    private final DungeonLootTable lootTable;
     private final NamespacedKey actionKey;
 
     private World dungeonWorld;
@@ -101,13 +113,14 @@ public final class DungeonManager implements CommandExecutor, TabCompleter, List
 
     public DungeonManager(DungeonsPlugin plugin, DataStore dataStore, DiscordBridge discord,
                           ChamberGenerator generator, SchematicArenaManager schematicManager,
-                          DungeonBossController bossController) {
+                          DungeonBossController bossController, DungeonLootTable lootTable) {
         this.plugin = plugin;
         this.dataStore = dataStore;
         this.discord = discord;
         this.generator = generator;
         this.schematicManager = schematicManager;
         this.bossController = bossController;
+        this.lootTable = lootTable;
         this.actionKey = new NamespacedKey(plugin, "gui_action");
     }
 
@@ -222,6 +235,13 @@ public final class DungeonManager implements CommandExecutor, TabCompleter, List
                 onFloorCleared(run, onlineMembers);
             }
 
+            // Sparkling particle effect above spawned Treasure Chest
+            if (run.chestBlockLoc != null) {
+                Location chestTop = run.chestBlockLoc.clone().add(0.5, 1.15, 0.5);
+                dungeonWorld.spawnParticle(Particle.ENCHANT, chestTop, 10, 0.4, 0.35, 0.4, 0.3);
+                dungeonWorld.spawnParticle(Particle.END_ROD, chestTop, 2, 0.3, 0.3, 0.3, 0.01);
+            }
+
             // Ambient theme atmosphere particles inside the larger dungeon
             for (int i = 0; i < 6; i++) {
                 double rx = geom.minX() + ThreadLocalRandom.current().nextDouble(2.0, Math.max(3.0, geom.maxX() - geom.minX() - 2.0));
@@ -317,6 +337,7 @@ public final class DungeonManager implements CommandExecutor, TabCompleter, List
     private void generateAndEnterFloor(DungeonRun run, int floor) {
         run.generating = true;
         run.floorCleared = false;
+        clearTreasureChestAndBankUnclaimed(run);
         cleanupRunMobs(run);
         schematicManager.releaseRun(run.runId);
 
@@ -454,10 +475,11 @@ public final class DungeonManager implements CommandExecutor, TabCompleter, List
             int coreCount = Math.min(4, tier);
             for (UUID u : run.members) {
                 run.earnedMoney.merge(u, opMoney, Double::sum);
-                List<ItemStack> items = run.earnedItems.computeIfAbsent(u, k -> new ArrayList<>());
-                items.add(bossController.createCompatibleBossCore(coreCount));
-                items.add(new ItemStack(Material.TOTEM_OF_UNDYING, 1));
-                items.add(new ItemStack(Material.ENCHANTED_GOLDEN_APPLE, Math.min(4, tier)));
+                List<ItemStack> chest = run.floorChestLoot.computeIfAbsent(u, k -> new ArrayList<>());
+                chest.add(bossController.createCompatibleBossCore(coreCount));
+                chest.add(new ItemStack(Material.TOTEM_OF_UNDYING, 1));
+                chest.add(new ItemStack(Material.ENCHANTED_GOLDEN_APPLE, Math.min(4, tier)));
+                chest.addAll(lootTable.rollOpBossExtras(run.currentFloor, tier));
             }
             List<String> names = new ArrayList<>();
             for (Player p : online) names.add(p.getName());
@@ -475,10 +497,11 @@ public final class DungeonManager implements CommandExecutor, TabCompleter, List
             double coreChance = plugin.getConfig().getDouble("rewards.miniboss-core-chance", 0.20);
             for (UUID u : run.members) {
                 run.earnedMoney.merge(u, bonus, Double::sum);
+                List<ItemStack> chest = run.floorChestLoot.computeIfAbsent(u, k -> new ArrayList<>());
                 if (ThreadLocalRandom.current().nextDouble() < coreChance) {
-                    run.earnedItems.computeIfAbsent(u, k -> new ArrayList<>())
-                            .add(bossController.createCompatibleBossCore(1));
+                    chest.add(bossController.createCompatibleBossCore(1));
                 }
+                chest.addAll(lootTable.rollMiniBossExtras(run.currentFloor));
             }
         }
     }
@@ -494,13 +517,21 @@ public final class DungeonManager implements CommandExecutor, TabCompleter, List
         double floorMoney = baseMoney * (1.0 + growth * (floor - 1));
         int cpInterval = Math.max(1, plugin.getConfig().getInt("checkpoints.interval", 10));
 
+        boolean spawnRegularChest = (floor % 5 != 0)
+                && run.floorChestLoot.isEmpty()
+                && ThreadLocalRandom.current().nextDouble() < plugin.getConfig().getDouble("loot.regular-floor-chest-chance", 0.35);
+
         for (UUID u : run.members) {
             run.earnedMoney.merge(u, floorMoney, Double::sum);
             if (floor % 5 == 0) {
-                List<ItemStack> list = run.earnedItems.computeIfAbsent(u, k -> new ArrayList<>());
-                list.add(new ItemStack(Material.DIAMOND, Math.min(16, 2 + floor / 10)));
-                list.add(new ItemStack(Material.GOLDEN_APPLE, 1));
-                if (floor >= 20) list.add(new ItemStack(Material.NETHERITE_SCRAP, 1));
+                List<ItemStack> chest = run.floorChestLoot.computeIfAbsent(u, k -> new ArrayList<>());
+                chest.add(new ItemStack(Material.DIAMOND, Math.min(16, 2 + floor / 10)));
+                chest.add(new ItemStack(Material.GOLDEN_APPLE, 1));
+                if (floor >= 20) chest.add(new ItemStack(Material.NETHERITE_SCRAP, 1));
+                chest.addAll(lootTable.rollMilestoneExtras(floor));
+            } else if (spawnRegularChest) {
+                run.floorChestLoot.computeIfAbsent(u, k -> new ArrayList<>())
+                        .addAll(lootTable.rollRegularFloorChest(floor));
             }
             Player p = Bukkit.getPlayer(u);
             int prevBest = dataStore.getBestFloor(u);
@@ -514,10 +545,150 @@ public final class DungeonManager implements CommandExecutor, TabCompleter, List
                 }
             }
         }
+
+        if (!run.floorChestLoot.isEmpty()) {
+            spawnTreasureChest(run);
+        }
+    }
+
+    private void spawnTreasureChest(DungeonRun run) {
+        if (run.currentGeom == null || dungeonWorld == null) return;
+        ChamberGenerator.ChamberGeometry geom = run.currentGeom;
+        int cx = geom.portalX();
+        int cy = geom.portalY() + 1;
+        int cz = geom.portalZ() + 2;
+
+        Block block = dungeonWorld.getBlockAt(cx, cy, cz);
+        run.chestBlockLoc = block.getLocation();
+        run.chestOriginalData = block.getBlockData().clone();
+
+        BlockData chestData = Material.CHEST.createBlockData();
+        if (chestData instanceof Directional dir) {
+            dir.setFacing(BlockFace.SOUTH);
+        }
+        block.setBlockData(chestData, false);
+
+        Location fx = block.getLocation().add(0.5, 0.9, 0.5);
+        dungeonWorld.spawnParticle(Particle.TOTEM_OF_UNDYING, fx, 35, 0.6, 0.6, 0.6, 0.12);
+        dungeonWorld.spawnParticle(Particle.END_ROD, fx, 20, 0.5, 0.6, 0.5, 0.05);
+
+        int opEvery = Math.max(1, plugin.getConfig().getInt("scaling.op-boss-every", 50));
+        boolean isOp = run.currentFloor % opEvery == 0;
+        Sound openSnd = isOp ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.BLOCK_CHEST_OPEN;
+        for (Player p : getOnlineMembers(run)) {
+            p.playSound(p.getLocation(), openSnd, 1.0f, 1.0f);
+            p.sendMessage(plugin.color("&6&l✦ TREASURE CHEST SPAWNED! &eRight-click the glowing chest in front of the Portal to claim your drops!"));
+        }
+    }
+
+    private void clearTreasureChestAndBankUnclaimed(DungeonRun run) {
+        if (run.chestBlockLoc != null && run.chestOriginalData != null && dungeonWorld != null) {
+            run.chestBlockLoc.getBlock().setBlockData(run.chestOriginalData, false);
+        }
+        run.chestBlockLoc = null;
+        run.chestOriginalData = null;
+
+        for (Map.Entry<UUID, List<ItemStack>> e : new HashMap<>(run.floorChestLoot).entrySet()) {
+            UUID u = e.getKey();
+            if (run.claimedFloorChest.contains(u)) continue;
+            List<ItemStack> unclaimed = e.getValue();
+            if (unclaimed == null || unclaimed.isEmpty()) continue;
+            run.earnedItems.computeIfAbsent(u, k -> new ArrayList<>()).addAll(unclaimed);
+            Player p = Bukkit.getPlayer(u);
+            String name = p != null ? p.getName() : dataStore.getPlayerName(u);
+            if (name == null) name = u.toString().substring(0, 8);
+            announceDrops(run, name, unclaimed, false);
+            if (p != null && p.isOnline()) {
+                p.sendMessage(plugin.color("&e[Treasure Chest] &7Unclaimed Floor " + run.currentFloor + " loot was safely banked for payout!"));
+            }
+        }
+        run.floorChestLoot.clear();
+        run.claimedFloorChest.clear();
+    }
+
+    private void openTreasureChestGui(DungeonRun run, Player player) {
+        UUID u = player.getUniqueId();
+        List<ItemStack> loot = run.floorChestLoot.get(u);
+        if (loot == null || loot.isEmpty() || run.claimedFloorChest.contains(u)) {
+            player.sendMessage(plugin.color("&7You already claimed your drops from this Treasure Chest!"));
+            return;
+        }
+
+        GuiHolder holder = new GuiHolder(GuiHolder.Type.CHEST);
+        Inventory inv = Bukkit.createInventory(holder, 27, plugin.guiComponent("&6&lFloor " + run.currentFloor + " Treasure Chest"));
+        holder.setInventory(inv);
+
+        ItemStack filler = fillerPane();
+        for (int i = 0; i < inv.getSize(); i++) inv.setItem(i, filler);
+
+        int[] slots = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21};
+        for (int i = 0; i < loot.size() && i < slots.length; i++) {
+            ItemStack preview = loot.get(i).clone();
+            ItemMeta meta = preview.getItemMeta();
+            if (meta != null) {
+                meta.getPersistentDataContainer().set(actionKey, PersistentDataType.STRING, "claim_chest");
+                preview.setItemMeta(meta);
+            }
+            inv.setItem(slots[i], preview);
+        }
+
+        inv.setItem(22, guiItem(Material.EMERALD_BLOCK, "&a&lClaim All Loot",
+                List.of("&7Click to collect all " + loot.size() + " drop(s)!", "&8Auto-claims when you close this menu."),
+                "claim_chest"));
+
+        player.playSound(player.getLocation(), Sound.BLOCK_CHEST_OPEN, 0.9f, 1.0f);
+        player.openInventory(inv);
+    }
+
+    private void claimChestLoot(DungeonRun run, Player player) {
+        UUID u = player.getUniqueId();
+        if (!run.claimedFloorChest.add(u)) return;
+        List<ItemStack> loot = run.floorChestLoot.remove(u);
+        if (loot == null || loot.isEmpty()) return;
+
+        plugin.giveOrDrop(player, loot.toArray(new ItemStack[0]));
+        player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.2f);
+        announceDrops(run, player.getName(), loot, true);
+    }
+
+    private void announceDrops(DungeonRun run, String playerName, List<ItemStack> loot, boolean announceToParty) {
+        List<String> names = new ArrayList<>(loot.size());
+        for (ItemStack item : loot) {
+            names.add(lootTable.describeItem(item));
+        }
+        String joined = String.join("&7, &f", names);
+        if (announceToParty) {
+            for (Player member : getOnlineMembers(run)) {
+                member.sendMessage(plugin.color("&6&l[Treasure Chest] &b" + playerName
+                        + " &eopened the Floor " + run.currentFloor + " chest and got: &f" + joined));
+            }
+        }
+
+        boolean broadcastRare = plugin.getConfig().getBoolean("loot.broadcast-rare-drops", true);
+        for (ItemStack item : loot) {
+            if (!lootTable.isBroadcastWorthy(item)) continue;
+            String itemName = lootTable.describeItem(item);
+            boolean mythic = lootTable.isMythic(item);
+            if (broadcastRare) {
+                String tag = mythic ? "&5&l[MYTHIC DROP] " : "&6&l[DUNGEON DROP] ";
+                String color = mythic ? "&d" : "&e";
+                Bukkit.broadcast(plugin.color(tag + "&b" + playerName + " &epulled " + color + itemName
+                        + " &efrom a Floor " + run.currentFloor + " Treasure Chest!"));
+            }
+            if (mythic) {
+                String tpl = plugin.getConfig().getString("discord.mythic-drop-message",
+                        "✨ **MYTHIC DUNGEON DROP!** **{player}** pulled **{item}** on Floor {floor} of the Infinite Dungeon!");
+                discord.sendMessage(tpl
+                        .replace("{player}", playerName)
+                        .replace("{item}", itemName)
+                        .replace("{floor}", String.valueOf(run.currentFloor)));
+            }
+        }
     }
 
     private void endRun(DungeonRun run, String message, boolean teleportOut) {
         runsById.remove(run.runId);
+        clearTreasureChestAndBankUnclaimed(run);
         cleanupRunMobs(run);
         schematicManager.releaseRun(run.runId);
         if (run.floorBar != null) {
@@ -546,7 +717,18 @@ public final class DungeonManager implements CommandExecutor, TabCompleter, List
 
     private void payoutAndReturn(DungeonRun run, UUID uuid, String reason, boolean teleportOut) {
         double money = run.earnedMoney.getOrDefault(uuid, 0.0);
-        List<ItemStack> items = run.earnedItems.getOrDefault(uuid, List.of());
+        List<ItemStack> items = new ArrayList<>(run.earnedItems.getOrDefault(uuid, List.of()));
+        if (!run.claimedFloorChest.contains(uuid)) {
+            List<ItemStack> chestLeft = run.floorChestLoot.remove(uuid);
+            if (chestLeft != null && !chestLeft.isEmpty()) {
+                run.claimedFloorChest.add(uuid);
+                items.addAll(chestLeft);
+                Player online = Bukkit.getPlayer(uuid);
+                String name = online != null ? online.getName() : dataStore.getPlayerName(uuid);
+                if (name == null) name = uuid.toString().substring(0, 8);
+                announceDrops(run, name, chestLeft, false);
+            }
+        }
         Economy econ = plugin.getEconomy();
         OfflinePlayer op = Bukkit.getOfflinePlayer(uuid);
         if (econ != null && money > 0.0) {
@@ -788,6 +970,56 @@ public final class DungeonManager implements CommandExecutor, TabCompleter, List
         }
     }
 
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onFireballLaunch(ProjectileLaunchEvent event) {
+        if (event.getEntity() instanceof Fireball fb && isDungeonWorld(fb.getWorld())) {
+            fb.setIsIncendiary(false);
+            fb.setYield(0f);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBlockIgnite(BlockIgniteEvent event) {
+        if (isDungeonWorld(event.getBlock().getWorld())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBlockBurn(BlockBurnEvent event) {
+        if (isDungeonWorld(event.getBlock().getWorld())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBlockSpread(BlockSpreadEvent event) {
+        if (isDungeonWorld(event.getBlock().getWorld())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBlockExplode(BlockExplodeEvent event) {
+        if (isDungeonWorld(event.getBlock().getWorld())) {
+            event.blockList().clear();
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onLeavesDecay(LeavesDecayEvent event) {
+        if (isDungeonWorld(event.getBlock().getWorld())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBlockFade(BlockFadeEvent event) {
+        if (isDungeonWorld(event.getBlock().getWorld())) {
+            event.setCancelled(true);
+        }
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onExplode(EntityExplodeEvent event) {
         if (isDungeonWorld(event.getLocation().getWorld())) event.blockList().clear();
@@ -886,11 +1118,48 @@ public final class DungeonManager implements CommandExecutor, TabCompleter, List
         player.openInventory(inv);
     }
 
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onChestInteract(PlayerInteractEvent event) {
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null) return;
+        Player p = event.getPlayer();
+        if (!isDungeonWorld(p.getWorld())) return;
+        String rId = playerRunId.get(p.getUniqueId());
+        DungeonRun run = rId != null ? runsById.get(rId) : null;
+        if (run == null || run.chestBlockLoc == null) return;
+        Location clicked = event.getClickedBlock().getLocation();
+        if (clicked.getBlockX() == run.chestBlockLoc.getBlockX()
+                && clicked.getBlockY() == run.chestBlockLoc.getBlockY()
+                && clicked.getBlockZ() == run.chestBlockLoc.getBlockZ()) {
+            event.setCancelled(true);
+            if (event.getHand() != EquipmentSlot.HAND) return;
+            openTreasureChestGui(run, p);
+        }
+    }
+
+    @EventHandler
+    public void onGuiClose(InventoryCloseEvent event) {
+        if (!(event.getInventory().getHolder() instanceof GuiHolder holder)) return;
+        if (holder.getType() != GuiHolder.Type.CHEST) return;
+        if (!(event.getPlayer() instanceof Player player)) return;
+        String rId = playerRunId.get(player.getUniqueId());
+        DungeonRun run = rId != null ? runsById.get(rId) : null;
+        if (run != null) {
+            claimChestLoot(run, player);
+        }
+    }
+
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onGuiClick(InventoryClickEvent event) {
-        if (!(event.getView().getTopInventory().getHolder() instanceof GuiHolder)) return;
+        if (!(event.getView().getTopInventory().getHolder() instanceof GuiHolder holder)) return;
         event.setCancelled(true);
         if (!(event.getWhoClicked() instanceof Player player)) return;
+        if (holder.getType() == GuiHolder.Type.CHEST) {
+            String rId = playerRunId.get(player.getUniqueId());
+            DungeonRun run = rId != null ? runsById.get(rId) : null;
+            if (run != null) claimChestLoot(run, player);
+            player.closeInventory();
+            return;
+        }
         ItemStack clicked = event.getCurrentItem();
         if (clicked == null || !clicked.hasItemMeta()) return;
         String action = clicked.getItemMeta().getPersistentDataContainer().get(actionKey, PersistentDataType.STRING);
@@ -984,6 +1253,47 @@ public final class DungeonManager implements CommandExecutor, TabCompleter, List
                 dataStore.setExitLocation(p.getLocation());
                 p.sendMessage(plugin.color("&aDungeon exit location saved!"));
             }
+            case "testloot" -> {
+                if (!sender.hasPermission("windrisedungeons.admin")) {
+                    sender.sendMessage(plugin.color("&cNo permission.")); return true;
+                }
+                if (!(sender instanceof Player p)) {
+                    sender.sendMessage("This command can only be used in-game."); return true;
+                }
+                int floor = 50;
+                if (args.length >= 2) {
+                    try { floor = Math.max(1, Integer.parseInt(args[1])); }
+                    catch (NumberFormatException e) { p.sendMessage(plugin.color("&cInvalid floor number.")); return true; }
+                }
+                int opEvery = Math.max(1, plugin.getConfig().getInt("scaling.op-boss-every", 50));
+                int miniEvery = Math.max(1, plugin.getConfig().getInt("scaling.miniboss-every", 10));
+                List<ItemStack> drops = new ArrayList<>();
+                if (floor % 5 == 0) {
+                    drops.add(new ItemStack(Material.DIAMOND, Math.min(16, 2 + floor / 10)));
+                    drops.add(new ItemStack(Material.GOLDEN_APPLE, 1));
+                    if (floor >= 20) drops.add(new ItemStack(Material.NETHERITE_SCRAP, 1));
+                    drops.addAll(lootTable.rollMilestoneExtras(floor));
+                }
+                if (floor % opEvery == 0) {
+                    int tier = Math.max(1, floor / opEvery);
+                    drops.add(bossController.createCompatibleBossCore(Math.min(4, tier)));
+                    drops.add(new ItemStack(Material.TOTEM_OF_UNDYING, 1));
+                    drops.add(new ItemStack(Material.ENCHANTED_GOLDEN_APPLE, Math.min(4, tier)));
+                    drops.addAll(lootTable.rollOpBossExtras(floor, tier));
+                } else if (floor % miniEvery == 0) {
+                    drops.addAll(lootTable.rollMiniBossExtras(floor));
+                }
+                if (drops.isEmpty()) {
+                    drops.addAll(lootTable.rollRegularFloorChest(floor));
+                }
+                plugin.giveOrDrop(p, drops.toArray(new ItemStack[0]));
+                p.sendMessage(plugin.color("&aRolled Floor &f" + floor + " &aloot (" + drops.size() + " item stack(s)):"));
+                for (ItemStack d : drops) {
+                    String badge = lootTable.isMythic(d) ? " &5[MYTHIC BROADCAST]"
+                            : (lootTable.isBroadcastWorthy(d) ? " &6[RARE BROADCAST]" : "");
+                    p.sendMessage(plugin.color("&7- &e" + lootTable.describeItem(d) + badge));
+                }
+            }
             case "reload" -> {
                 if (!sender.hasPermission("windrisedungeons.admin")) {
                     sender.sendMessage(plugin.color("&cNo permission.")); return true;
@@ -992,7 +1302,7 @@ public final class DungeonManager implements CommandExecutor, TabCompleter, List
                 schematicManager.init();
                 sender.sendMessage(plugin.color("&aWindRiseDungeons config & schematics reloaded!"));
             }
-            default -> sender.sendMessage(plugin.color("&eUsage: /dungeon [start [floor] [arena] | arenas | invite <player> | accept | leave | top | setexit | reload]"));
+            default -> sender.sendMessage(plugin.color("&eUsage: /dungeon [start [floor] [arena] | arenas | invite <player> | accept | leave | top | setexit | testloot <floor> | reload]"));
         }
         return true;
     }
@@ -1086,9 +1396,14 @@ public final class DungeonManager implements CommandExecutor, TabCompleter, List
                 if (s.startsWith(p)) out.add(s);
             }
             if (sender.hasPermission("windrisedungeons.admin")) {
-                for (String s : List.of("setexit", "reload")) {
+                for (String s : List.of("setexit", "testloot", "reload")) {
                     if (s.startsWith(p)) out.add(s);
                 }
+            }
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("testloot") && sender.hasPermission("windrisedungeons.admin")) {
+            String p = args[1];
+            for (String s : List.of("5", "10", "30", "50", "100", "150")) {
+                if (s.startsWith(p)) out.add(s);
             }
         } else if (args.length == 2 && args[0].equalsIgnoreCase("invite")) {
             String p = args[1].toLowerCase(Locale.ROOT);

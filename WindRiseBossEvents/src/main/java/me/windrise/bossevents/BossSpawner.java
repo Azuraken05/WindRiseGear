@@ -76,6 +76,21 @@ public final class BossSpawner {
                 } catch (Throwable ignored) {
                 }
             }
+            if (body != null && body.isValid() && "windrisebosses".equals(entry.source)) {
+                try {
+                    Plugin wr = Bukkit.getPluginManager().getPlugin("WindRiseBosses");
+                    if (wr != null && wr.isEnabled()) {
+                        Method getMgr = wr.getClass().getMethod("getBossManager");
+                        Object mgr = getMgr.invoke(wr);
+                        if (mgr != null) {
+                            Object name = mgr.getClass().getMethod("getLastHitterName", UUID.class)
+                                    .invoke(mgr, body.getUniqueId());
+                            if (name instanceof String s && !s.isBlank()) return s;
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
             if (body != null && body.getKiller() != null) {
                 return body.getKiller().getName();
             }
@@ -120,6 +135,16 @@ public final class BossSpawner {
                             killAll.invoke(adaptive);
                         }
                     }
+                } else if ("windrisebosses".equals(entry.source) && body != null) {
+                    Plugin wr = Bukkit.getPluginManager().getPlugin("WindRiseBosses");
+                    if (wr != null && wr.isEnabled()) {
+                        Method getMgr = wr.getClass().getMethod("getBossManager");
+                        Object mgr = getMgr.invoke(wr);
+                        if (mgr != null) {
+                            mgr.getClass().getMethod("stopBoss", UUID.class).invoke(mgr, body.getUniqueId());
+                        }
+                    }
+                    if (body.isValid()) body.remove();
                 } else if (body != null && body.isValid()) {
                     body.remove();
                 }
@@ -174,6 +199,16 @@ public final class BossSpawner {
                 String name = meta.getConfig().getString("meta.short-name",
                         meta.getConfig().getString("meta.name", "M.E.T.A."));
                 all.add(new BossEntry("meta", "meta", name == null || name.isBlank() ? "M.E.T.A." : name));
+            }
+        }
+
+        if (plugin.getConfig().getBoolean("pool.include-windrisebosses", true)) {
+            Plugin wr = Bukkit.getPluginManager().getPlugin("WindRiseBosses");
+            if (wr != null && wr.isEnabled()) {
+                all.add(new BossEntry("silbon", "windrisebosses",
+                        wr.getConfig().getString("silbon.name", "El Silbón")));
+                all.add(new BossEntry("krampus", "windrisebosses",
+                        wr.getConfig().getString("krampus.name", "Krampus")));
             }
         }
 
@@ -281,6 +316,18 @@ public final class BossSpawner {
                 LivingEntity body = (LivingEntity) bodyField.get(fight);
                 return new ActiveBoss(entry, fight, body, location);
             }
+            if ("windrisebosses".equals(entry.source())) {
+                Plugin wr = Bukkit.getPluginManager().getPlugin("WindRiseBosses");
+                if (wr == null || !wr.isEnabled()) return null;
+
+                Method getMgr = wr.getClass().getMethod("getBossManager");
+                Object mgr = getMgr.invoke(wr);
+                if (mgr == null) return null;
+
+                Method spawnMethod = mgr.getClass().getMethod("spawnBoss", String.class, Location.class);
+                LivingEntity body = (LivingEntity) spawnMethod.invoke(mgr, entry.id(), location);
+                return body != null ? new ActiveBoss(entry, null, body, location) : null;
+            }
         } catch (Throwable t) {
             plugin.getLogger().log(Level.SEVERE, "Failed to spawn boss " + entry.id() + " (" + entry.source() + ")", t);
         }
@@ -316,6 +363,14 @@ public final class BossSpawner {
                 Method role = meta.getClass().getDeclaredMethod("role", Entity.class);
                 role.setAccessible(true);
                 if (role.invoke(meta, entity) != null) return true;
+            }
+            Plugin wr = Bukkit.getPluginManager().getPlugin("WindRiseBosses");
+            if (wr != null && wr.isEnabled()) {
+                Object mgr = wr.getClass().getMethod("getBossManager").invoke(wr);
+                if (mgr != null && Boolean.TRUE.equals(
+                        mgr.getClass().getMethod("isBossOrMinion", Entity.class).invoke(mgr, entity))) {
+                    return true;
+                }
             }
         } catch (Throwable ignored) {
         }

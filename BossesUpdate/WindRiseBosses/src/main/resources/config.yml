@@ -1,0 +1,57 @@
+# WindRiseBosses - El Silbon (The Whistler) & Krampus (The Yule Punisher)
+
+sounds:
+  # Plays pitched vanilla fallback sounds alongside windrise:* custom sound events
+  use-vanilla-fallback: true
+
+silbon:
+  name: "El Silbón"
+  hp: 650.0
+  armor: 8.0
+  attack-damage: 14.0
+  scale: 1.35
+  whistle-cooldown-p1: 7
+  whistle-cooldown-p2: 4
+  whistle-max-distance: 40.0
+  whistle-min-volume: 0.10
+  whistle-max-volume: 1.45
+  stalk-look-away-seconds: 4
+  slam-cooldown: 9
+  slam-damage: 10.0
+  phase2-threshold: 0.50
+  drops:
+    diamonds-min: 15
+    diamonds-max: 25
+    xp: 500
+    sack-cooldown: 6
+    sack-damage: 8.0
+  messages:
+    spawn: "&8&l[El Silbón] &7A chilling whistle echoes across the plains..."
+    phase2: "&8&l[El Silbón] &f*SHRIEK* &7The Restless Bones awaken from the sack!"
+    death: "&a&l[El Silbón] &fThe Whistler has been silenced by &e{killer}&f!"
+
+krampus:
+  name: "Krampus"
+  hp: 900.0
+  armor: 12.0
+  attack-damage: 18.0
+  scale: 1.35
+  chain-cooldown: 10
+  chain-range: 18.0
+  chain-damage: 10.0
+  flurry-cooldown: 8
+  mark-cooldown: 12
+  mark-duration: 6
+  mark-damage-mult: 1.5
+  phase2-threshold: 0.40
+  ring-damage: 6.0
+  lightning-damage: 8.0
+  drops:
+    diamonds-min: 20
+    diamonds-max: 35
+    xp: 750
+  messages:
+    spawn: "&4&l[Krampus] &cRusted chains rattle in the freezing dark..."
+    phase2: "&4&l[Krampus] &cFrost and hellfire erupt around the Yule Punisher!"
+    mark: "&4&l[NAUGHTY LIST] &c{player} &7has been marked! Krampus deals &c1.5x &7damage!"
+    death: "&a&l[Krampus] &fThe Yule Punisher was vanquished by &e{killer}&f!"

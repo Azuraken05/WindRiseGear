@@ -17,6 +17,7 @@ public final class DungeonsPlugin extends JavaPlugin {
     private static final DecimalFormat MONEY_FMT = new DecimalFormat("#,##0.##");
 
     private DataStore dataStore;
+    private DungeonLootTable lootTable;
     private DungeonManager manager;
 
     @Override
@@ -31,9 +32,11 @@ public final class DungeonsPlugin extends JavaPlugin {
         SchematicArenaManager schematicManager = new SchematicArenaManager(this, generator);
         schematicManager.init();
         DungeonBossController bossController = new DungeonBossController(this);
-        manager = new DungeonManager(this, dataStore, discord, generator, schematicManager, bossController);
+        lootTable = new DungeonLootTable(this);
+        manager = new DungeonManager(this, dataStore, discord, generator, schematicManager, bossController, lootTable);
 
         getServer().getPluginManager().registerEvents(manager, this);
+        getServer().getPluginManager().registerEvents(lootTable, this);
         PluginCommand cmd = getCommand("dungeon");
         if (cmd != null) {
             cmd.setExecutor(manager);
@@ -42,6 +45,7 @@ public final class DungeonsPlugin extends JavaPlugin {
             getLogger().warning("Command '/dungeon' is missing from plugin.yml!");
         }
 
+        lootTable.startArmorPassivesTask();
         manager.initWorldAndTasks();
         getLogger().info("WindRiseDungeons v" + getPluginMeta().getVersion() + " enabled.");
     }
@@ -49,6 +53,7 @@ public final class DungeonsPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (manager != null) manager.shutdown();
+        if (lootTable != null) lootTable.shutdown();
         if (dataStore != null) dataStore.saveSync();
     }
 
