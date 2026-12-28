@@ -1,6 +1,6 @@
 # WindRise Plugin Suite — Server Folder Setup Guide
 
-This guide walks server owners through the exact `plugins/` folder layout, configuration steps, and in-game setup commands for all 5 WindRise plugins.
+This guide walks server owners through the exact `plugins/` folder layout, resource pack setup, configuration steps, and in-game setup commands for all 6 WindRise plugins.
 
 ---
 
@@ -14,8 +14,8 @@ This guide walks server owners through the exact `plugins/` folder layout, confi
   - `PlaceholderAPI` + `Jobs` (for Job Level rankings on `/leaderboard`)
   - `GriefPrevention` (compatibility only; no block edits required)
   - `DiscordSRV` (for `WindRiseBossEvents` and `WindRiseDungeons` Discord alerts)
-  - `HarbingerBosses`, `MahoragaBoss`, `MetaBoss` (boss pools for `WindRiseBossEvents`)
-  - `Geyser` + `Floodgate` (supported out of the box via chest GUIs & plain commands)
+  - `HarbingerBosses`, `MahoragaBoss`, `MetaBoss`, `WindRiseBosses` (boss pools for `WindRiseBossEvents`)
+  - `Geyser` + `Floodgate` (supported out of the box via chest GUIs, plain commands & Bedrock `.mcpack` + `custom_mappings`)
 
 ---
 
@@ -25,24 +25,29 @@ After copying the compiled JARs into your server's `plugins/` folder and startin
 
 ```text
 server/
+├── server.properties               # Java resource-pack URL + SHA-1 (optional, for custom boss textures)
 └── plugins/
     ├── WindRiseGear-1.5.0.jar
     ├── WindRiseGear/
     │   ├── config.yml              # Prices, armor tiers, hub menu, guide, rankings, waves, daily rewards
     │   └── data.yml                # Auto-saved player data, Central location, Wave arena, boss/wave stats
     │
-    ├── WindRiseDungeons-1.2.0.jar
+    ├── WindRiseDungeons-1.4.1.jar
     ├── WindRiseDungeons/
-    │   ├── config.yml              # Scaling, rewards, checkpoints, Discord alerts, schematic chance
+    │   ├── config.yml              # Scaling, rewards, loot chances, broadcasts, Discord alerts, schematics
     │   ├── data.yml                # Auto-saved dungeon exit, best floors, player names
     │   └── schematics/             # Optional: drop Sponge .schem (v2/v3) arena files here
     │       ├── example-arena.schem
     │       └── ...
     │
-    ├── WindRiseBossEvents-1.1.0.jar
+    ├── WindRiseBossEvents-1.2.0.jar
     ├── WindRiseBossEvents/
     │   ├── config.yml              # Timezone (Asia/Manila), countdown, despawn timer, boss pool, Discord
     │   └── data.yml                # Auto-saved boss spawn point & /boss join location
+    │
+    ├── WindRiseBosses-1.0.0.jar
+    ├── WindRiseBosses/
+    │   └── config.yml              # El Silbon & Krampus stats, cooldowns, drops, sounds, messages
     │
     ├── WindRiseBuilds-1.0.0.jar
     ├── WindRiseBuilds/
@@ -53,11 +58,18 @@ server/
     │   └── undo/
     │       └── last.bin            # Auto-created compressed undo snapshot of the last paste
     │
-    └── WindRiseSafeZones-1.0.0.jar
-        └── config.yml              # Square safe zones blocking natural hostile mob spawns
+    ├── WindRiseSafeZones-1.0.0.jar
+    │   └── config.yml              # Square safe zones blocking natural hostile mob spawns
+    │
+    └── Geyser-Spigot/              # Optional (for Bedrock/mobile custom boss textures)
+        ├── packs/
+        │   └── <your-bedrock-pack>.mcpack
+        └── custom_mappings/
+            ├── windrise_weapons.json
+            └── windrise_armor.json
 ```
 
-> **Note:** You can install any combination of these plugins independently. You do **not** need all 5 if you only want specific features (though `WindRiseGear` reads `plugins/WindRiseDungeons/data.yml` for the **Deepest Dungeon** board on `/leaderboard` when both are installed).
+> **Note:** You can install any combination of these plugins independently. You do **not** need all 6 if you only want specific features (`WindRiseGear` automatically reads `WindRiseDungeons/data.yml` for **Deepest Dungeon** rankings, and `WindRiseBossEvents` automatically detects `WindRiseBosses` when both are installed).
 
 ---
 
@@ -69,7 +81,11 @@ server/
 4. **Add your `.schem` files** (Sponge Schematic v2 or v3 — `.schem` files are not included in this public repo):
    - **WindRiseBuilds:** put builds to paste into `plugins/WindRiseBuilds/schematics/`.
    - **WindRiseDungeons:** *(optional)* put dungeon arena schematics into `plugins/WindRiseDungeons/schematics/`. If left empty, the plugin automatically uses its 12 built-in procedural dungeon themes.
-5. **Check key `config.yml` options:**
+5. **Add the Resource Pack (for `WindRiseBosses` custom textures & sounds):**
+   - **Java:** Host your zipped resource pack (e.g. via GitHub Releases) and set `require-resource-pack=true`, `resource-pack=<DIRECT_HTTPS_URL>`, and `resource-pack-sha1=<SHA1>` in `server.properties`.
+   - **Bedrock (Geyser):** Drop the matching `.mcpack` into `plugins/Geyser-Spigot/packs/` and the `windrise_weapons.json` / `windrise_armor.json` files into `plugins/Geyser-Spigot/custom_mappings/`.
+   - See `BossesUpdate/DEPLOY.md` and `BossesUpdate/WindRiseBosses_RP/README_SOUNDS.txt` for details (vanilla fallback sounds work automatically without custom `.ogg` files).
+6. **Check key `config.yml` options:**
    - `plugins/WindRiseGear/config.yml`:
      - Adjust `central.menu.classes-command`, `jobs-command`, `shop-command`, `rtp-command`, and `dungeon-command` (leave any command empty `""` to hide its button).
      - Adjust `central.npcs.wave-idle-command` and `boss-command`.
@@ -79,11 +95,16 @@ server/
      - `schedule.countdown-seconds`: `300` (5-minute join window).
      - `schedule.notify-at-seconds`: `[60, 20, 10, 5, 4, 3, 2, 1]`.
      - `schedule.despawn-timeout-minutes`: `25`.
+     - `pool.include-windrisebosses`: `true`.
      - `discord.channel-name` / `discord.channel-id` / `discord.role-ping` (if using DiscordSRV).
    - `plugins/WindRiseDungeons/config.yml`:
      - `schematics.enabled`, `chance-regular-floor`, `use-on-op-boss`, `op-boss-schematics`.
-     - `discord.enabled`, `channel-name`, `channel-id`.
-6. **Start the server** and check the console for clean enable messages from each plugin.
+     - `loot.relic-effects-enabled`, `regular-floor-chest-chance`, `broadcast-rare-drops`, `milestone-*`, `miniboss-*`.
+     - `discord.enabled`, `channel-name`, `channel-id`, `mythic-drop-message`.
+   - `plugins/WindRiseBosses/config.yml`:
+     - `sounds.use-vanilla-fallback`: `true`.
+     - Adjust `silbon.*` and `krampus.*` HP, armor, damage, cooldowns, drops, and messages.
+7. **Start the server** and check the console for clean enable messages from each plugin.
 
 ---
 
@@ -125,13 +146,15 @@ Spawn whichever clickable Hub NPCs you want (stand where the NPC should face):
 /wave start 5                  # quick 5-wave test (/wave stop to cancel)
 ```
 
-### D. Set Up Random Boss Arena (`WindRiseBossEvents`)
+### D. Set Up Random Boss Arena (`WindRiseBossEvents` + `WindRiseBosses`)
 ```text
 /boss setspawn                 # exact spot where bosses spawn
 /boss setjoin                  # safe spot where /boss join teleports players
-/boss list                     # verify detected bosses
-/boss status                   # verify next scheduled spawn time
-/boss spawn now                # instant test spawn (/boss stop to cancel)
+/boss list                     # verify detected bosses (incl. silbon & krampus)
+/boss status                   # verify next scheduled PHT spawn time
+/boss spawn now silbon         # instant test spawn (/boss stop to cancel)
+/wrboss spawn krampus          # direct standalone test spawn (/wrboss killall to clear)
+/wrboss give <player> silbon_sack
 ```
 
 ### E. Set Up Infinite Dungeons (`WindRiseDungeons`)
@@ -140,6 +163,7 @@ Spawn whichever clickable Hub NPCs you want (stand where the NPC should face):
 /dungeon arenas                # list loaded schematic arenas (if any were added)
 /dungeon start 1               # test Floor 1
 /dungeon start 50              # test Floor 50 OP Boss
+/dungeon testloot 50           # preview Floor 50 Mythic loot rolls
 ```
 
 ---
@@ -151,6 +175,7 @@ Spawn whichever clickable Hub NPCs you want (stand where the NPC should face):
 | `WindRiseGear` | `windrisegear.use` | `windrisegear.admin` |
 | `WindRiseDungeons` | `windrisedungeons.use` | `windrisedungeons.admin` |
 | `WindRiseBossEvents` | `windrisebossevents.use` | `windrisebossevents.admin` |
+| `WindRiseBosses` | — | `wrboss.admin` |
 | `WindRiseBuilds` | — | `windrisebuilds.admin` |
 | `WindRiseSafeZones` | — | `windrisesafezones.admin` |
 
@@ -159,7 +184,7 @@ Spawn whichever clickable Hub NPCs you want (stand where the NPC should face):
 ## 6. Safely Upgrading Plugins
 
 1. Stop your server.
-2. Delete only the old `.jar` file (e.g. `WindRiseGear-1.4.0.jar`) and drop the new `.jar` into `plugins/`.
+2. Delete only the old `.jar` file (e.g. `WindRiseDungeons-1.2.0.jar`) and drop the new `.jar` into `plugins/`.
 3. **Do NOT delete `data.yml`** — it stores your saved hub coordinates, boss/wave spawn points, leaderboards, daily streaks, and dungeon checkpoints.
 4. Either merge new options from the updated default `config.yml` or back up your old `config.yml`, regenerate a fresh one on startup, and copy your custom values over.
 5. Start the server and run each plugin's `reload` command after any config edits.
