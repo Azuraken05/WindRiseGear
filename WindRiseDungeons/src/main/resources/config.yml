@@ -12,19 +12,19 @@ checkpoints:
   interval: 10
 
 scaling:
-  base-mobs: 6
-  mobs-per-floor: 0.35
-  max-alive-per-room: 25
-  hp-per-floor: 0.08
-  hp-per-extra-player: 0.25
-  dmg-per-floor: 0.03
-  dmg-max-mult: 4.0
+  base-mobs: 5
+  mobs-per-floor: 0.25
+  max-alive-per-room: 18
+  hp-per-floor: 0.05
+  hp-per-extra-player: 0.18
+  dmg-per-floor: 0.02
+  dmg-max-mult: 2.5
   # Every 10th floor spawns a Mini-Boss; every 50th floor spawns an OP multi-phase Sovereign
   miniboss-every: 10
   op-boss-every: 50
   # Effective HP uses virtual mitigation beyond Minecraft's 1024 HP cap (scales infinitely!)
-  op-boss-base-effective-hp: 700.0
-  op-boss-hp-per-50-floors: 700.0
+  op-boss-base-effective-hp: 500.0
+  op-boss-hp-per-50-floors: 450.0
 
 rewards:
   money-per-floor: 2000.0

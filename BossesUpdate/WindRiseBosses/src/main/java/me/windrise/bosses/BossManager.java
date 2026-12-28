@@ -33,6 +33,7 @@ public final class BossManager implements Listener {
         UUID getLastHitter();
         void setLastHitter(UUID uuid);
         double modifyOutgoingDamage(Player target, double baseDamage);
+        void refreshHealthBar();
         void tick(long nowMs);
         void onDeath(Location loc, String killerName);
     }
@@ -71,7 +72,7 @@ public final class BossManager implements Listener {
                 }
                 inst.tick(now);
             }
-        }, 10L, 10L);
+        }, 5L, 5L);
     }
 
     public void shutdown() {
@@ -94,6 +95,8 @@ public final class BossManager implements Listener {
         };
         if (inst == null) return null;
         activeBosses.put(inst.getBody().getUniqueId(), inst);
+        inst.refreshHealthBar();
+        inst.tick(System.currentTimeMillis());
         return inst.getBody();
     }
 
@@ -170,6 +173,11 @@ public final class BossManager implements Listener {
             if (event.getDamager() instanceof Player p) hitter = p;
             else if (event.getDamager() instanceof Projectile proj && proj.getShooter() instanceof Player p) hitter = p;
             if (hitter != null) victimBoss.setLastHitter(hitter.getUniqueId());
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (victimBoss.getBody().isValid() && !victimBoss.getBody().isDead()) {
+                    victimBoss.refreshHealthBar();
+                }
+            }, 1L);
         }
 
         // Apply boss outgoing damage modifiers (e.g. Krampus 1.5x Naughty List Mark)

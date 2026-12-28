@@ -6,17 +6,17 @@ sounds:
 
 silbon:
   name: "El Silbón"
-  hp: 650.0
-  armor: 8.0
-  attack-damage: 14.0
+  hp: 800.0
+  armor: 10.0
+  attack-damage: 13.0
   scale: 1.35
   whistle-cooldown-p1: 7
   whistle-cooldown-p2: 4
   whistle-max-distance: 40.0
   whistle-min-volume: 0.10
   whistle-max-volume: 1.45
-  stalk-look-away-seconds: 4
-  slam-cooldown: 9
+  stalk-look-away-seconds: 6
+  slam-cooldown: 12
   slam-damage: 10.0
   phase2-threshold: 0.50
   drops:
@@ -32,20 +32,21 @@ silbon:
 
 krampus:
   name: "Krampus"
-  hp: 900.0
+  hp: 950.0
   armor: 12.0
-  attack-damage: 18.0
+  attack-damage: 15.0
   scale: 1.35
-  chain-cooldown: 10
+  chain-cooldown: 13
   chain-range: 18.0
-  chain-damage: 10.0
-  flurry-cooldown: 8
-  mark-cooldown: 12
-  mark-duration: 6
-  mark-damage-mult: 1.5
+  chain-damage: 9.0
+  flurry-cooldown: 11
+  flurry-hit-damage: 5.0
+  mark-cooldown: 16
+  mark-duration: 5
+  mark-damage-mult: 1.25
   phase2-threshold: 0.40
-  ring-damage: 6.0
-  lightning-damage: 8.0
+  ring-damage: 7.0
+  lightning-damage: 8.5
   drops:
     diamonds-min: 20
     diamonds-max: 35
@@ -53,5 +54,5 @@ krampus:
   messages:
     spawn: "&4&l[Krampus] &cRusted chains rattle in the freezing dark..."
     phase2: "&4&l[Krampus] &cFrost and hellfire erupt around the Yule Punisher!"
-    mark: "&4&l[NAUGHTY LIST] &c{player} &7has been marked! Krampus deals &c1.5x &7damage!"
+    mark: "&4&l[NAUGHTY LIST] &c{player} &7has been marked! Krampus deals &c1.25x &7damage!"
     death: "&a&l[Krampus] &fThe Yule Punisher was vanquished by &e{killer}&f!"

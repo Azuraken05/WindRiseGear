@@ -29,6 +29,8 @@ desktop.ini
 
 # Runtime plugin data (if ever copied into workspace)
 **/data.yml
+**/pity.yml
+**/players.yml
 
 # Excluded for public repository
 schemes/
@@ -40,3 +42,6 @@ schemes/
 *.pem
 ShopUpdate/
 BossesUpdate/output/
+PatchV10Update/
+Reference Skin/
+TikTokPromo/

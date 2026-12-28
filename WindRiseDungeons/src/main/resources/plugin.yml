@@ -1,5 +1,5 @@
 name: WindRiseDungeons
-version: 1.4.1
+version: 1.4.2
 main: me.windrise.dungeons.DungeonsPlugin
 api-version: '26.3'
 softdepend: [Vault, DiscordSRV, WindRiseGear]

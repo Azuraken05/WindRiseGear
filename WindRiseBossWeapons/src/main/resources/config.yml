@@ -1,0 +1,40 @@
+# BossWeapons 2.0.0 - All 53 WindRise Boss Dropped Weapons
+# Drop-in replacement for BossWeapons-1.0.0-newbosses.jar
+
+settings:
+  damage-scale: 1.0
+  cooldown-mult: 1.0
+  max-targets: 15
+  auto-upgrade-on-hold: true
+
+mobile:
+  # Double-tap Use (Right-Click) within this window (ms) triggers Ultimate in Mobile Mode
+  double-tap-window-ms: 400
+  # Auto-enable Mobile Mode for Bedrock/Geyser players (UUID starts with 00000000-0000-0000-)
+  auto-detect-bedrock: true
+  # Offhand swap (F key) casts Ultimate while holding a boss weapon
+  offhand-swap-ult: true
+  # Compact 1-line ActionBar showing [Use] and [Ult] readiness/cooldowns
+  actionbar-hud: true
+
+protection:
+  # Respect WindRiseSafeZones, WorldGuard, and GriefPrevention
+  respect-safezones: true
+  # Keep PvP disabled for boss weapon AoE/skills unless explicitly enabled
+  allow-pvp-skills: false
+
+pity:
+  # Universal Boss Weapon Pity for ALL players who help fight a boss!
+  enabled: true
+  # Guaranteed Mythic Boss Weapon drop on this kill count
+  hard-pity: 10
+  # Kill count where Soft Pity ramp begins (e.g. kill 6 = 20%, 7 = 35%, 8 = 50%, 9 = 65%, 10 = 100%)
+  soft-pity-start: 6
+  # Base participant bonus chance (%) on kills before soft pity
+  base-chance: 5.0
+  # Extra % added per kill starting at soft-pity-start
+  soft-pity-step: 15.0
+  # Minimum total damage dealt to the boss to qualify for pity & participant roll
+  min-damage: 10.0
+  # Announce pity weapon drops to the whole server
+  broadcast-pity-drops: true

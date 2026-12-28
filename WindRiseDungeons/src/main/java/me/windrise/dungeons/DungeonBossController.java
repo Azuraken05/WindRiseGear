@@ -83,14 +83,14 @@ public final class DungeonBossController {
 
         tagBase(mob, runId);
         double hpMult = 1.0
-                + plugin.getConfig().getDouble("scaling.hp-per-floor", 0.08) * Math.max(0, floor - 1)
-                + plugin.getConfig().getDouble("scaling.hp-per-extra-player", 0.25) * Math.max(0, partySize - 1);
-        hpMult = Math.min(8.0, hpMult);
+                + plugin.getConfig().getDouble("scaling.hp-per-floor", 0.05) * Math.max(0, floor - 1)
+                + plugin.getConfig().getDouble("scaling.hp-per-extra-player", 0.18) * Math.max(0, partySize - 1);
+        hpMult = Math.min(5.0, hpMult);
 
         double dmgMult = 1.0
-                + plugin.getConfig().getDouble("scaling.dmg-per-floor", 0.03) * Math.max(0, floor - 1)
-                + 0.08 * Math.max(0, partySize - 1);
-        dmgMult = Math.min(plugin.getConfig().getDouble("scaling.dmg-max-mult", 4.0), dmgMult);
+                + plugin.getConfig().getDouble("scaling.dmg-per-floor", 0.02) * Math.max(0, floor - 1)
+                + 0.05 * Math.max(0, partySize - 1);
+        dmgMult = Math.min(plugin.getConfig().getDouble("scaling.dmg-max-mult", 2.5), dmgMult);
 
         scaleAttributes(mob, hpMult, dmgMult, true);
         applyArmorAndBuffs(mob, floor);
@@ -111,9 +111,9 @@ public final class DungeonBossController {
         boss.customName(plugin.color(title));
         boss.setCustomNameVisible(true);
 
-        double effectiveHp = Math.min(VANILLA_MAX_HP, 140.0 + floor * 12.0 + (partySize - 1) * 45.0);
+        double effectiveHp = Math.min(VANILLA_MAX_HP, 110.0 + floor * 8.0 + (partySize - 1) * 30.0);
         setMaxHealth(boss, effectiveHp);
-        setAttackDamage(boss, Math.min(18.0, 6.0 + floor * 0.14));
+        setAttackDamage(boss, Math.min(13.0, 5.0 + floor * 0.10));
         setAttribute(boss, Attribute.KNOCKBACK_RESISTANCE, 0.5);
         setAttribute(boss, Attribute.SCALE, 1.2);
         equipBossArmor(boss, floor >= 30, Math.max(1, floor / 25));
@@ -142,14 +142,14 @@ public final class DungeonBossController {
         boss.customName(plugin.color(rawTitle));
         boss.setCustomNameVisible(true);
 
-        double baseEff = plugin.getConfig().getDouble("scaling.op-boss-base-effective-hp", 700.0);
-        double per50 = plugin.getConfig().getDouble("scaling.op-boss-hp-per-50-floors", 700.0);
-        double effectiveHp = (baseEff + (tier - 1) * per50) * (1.0 + 0.30 * Math.max(0, partySize - 1));
+        double baseEff = plugin.getConfig().getDouble("scaling.op-boss-base-effective-hp", 500.0);
+        double per50 = plugin.getConfig().getDouble("scaling.op-boss-hp-per-50-floors", 450.0);
+        double effectiveHp = (baseEff + (tier - 1) * per50) * (1.0 + 0.22 * Math.max(0, partySize - 1));
 
         double realHp = Math.min(VANILLA_MAX_HP, effectiveHp);
         double mitigation = effectiveHp > VANILLA_MAX_HP ? (VANILLA_MAX_HP / effectiveHp) : 1.0;
         setMaxHealth(boss, realHp);
-        setAttackDamage(boss, Math.min(28.0, 8.0 + tier * 3.0));
+        setAttackDamage(boss, Math.min(18.0, 6.0 + tier * 2.2));
         setAttribute(boss, Attribute.KNOCKBACK_RESISTANCE, 0.85);
         setAttribute(boss, Attribute.SCALE, Math.min(1.75, 1.35 + (tier - 1) * 0.10));
         equipBossArmor(boss, true, tier);
@@ -185,8 +185,8 @@ public final class DungeonBossController {
         if (isMiniBoss(boss)) {
             state.bar.name(plugin.color(state.title + " &7| &e" + formatHp(effCur) + "/" + formatHp(state.effectiveMaxHp) + " HP"));
             state.tickCounter++;
-            if (state.tickCounter % 12 == 0 && !players.isEmpty()) {
-                shockwave(boss, players, geom.theme().getParticle(), 6.5, 4.0 + floor * 0.08);
+            if (state.tickCounter % 16 == 0 && !players.isEmpty()) {
+                shockwave(boss, players, geom.theme().getParticle(), 6.5, Math.min(10.0, 3.0 + floor * 0.05));
             }
             return;
         }
@@ -207,12 +207,12 @@ public final class DungeonBossController {
         // Phase 2 at 60% HP: Royal Guard summons + Arcane Shield
         if (state.phase == 1 && pct <= 0.60) {
             state.phase = 2;
-            state.shieldTicks = 16; // 8 seconds (ticked every 10 ticks)
+            state.shieldTicks = 10; // 5 seconds (ticked every 10 ticks)
             for (Player p : players) {
                 p.sendMessage(plugin.color("&5&l[BOSS PHASE 2] &d" + state.title + " &dsummons Royal Guards and raises an Arcane Shield!"));
                 p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.9f, 0.8f);
             }
-            for (int i = 0; i < Math.min(5, 2 + partySize); i++) {
+            for (int i = 0; i < Math.min(3, 1 + partySize); i++) {
                 Location s = geom.mobSpawns().get(i % geom.mobSpawns().size());
                 LivingEntity guard = spawnRegularMob(s, runId, floor, partySize);
                 if (guard != null) runMobs.add(guard.getUniqueId());
@@ -222,8 +222,8 @@ public final class DungeonBossController {
         // Phase 3 at 25% HP: Enrage + Cataclysm
         if (state.phase == 2 && pct <= 0.25) {
             state.phase = 3;
-            boss.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 20 * 300, 1, false, false));
-            boss.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 20 * 300, 2, false, false));
+            boss.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 20 * 300, 0, false, false));
+            boss.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 20 * 300, 1, false, false));
             for (Player p : players) {
                 p.sendMessage(plugin.color("&4&l[BOSS ENRAGED] &c" + state.title + " &centered FINAL PHASE!"));
                 p.playSound(p.getLocation(), Sound.ENTITY_WITHER_SPAWN, 1.0f, 0.6f);
@@ -240,18 +240,18 @@ public final class DungeonBossController {
         }
 
         // Phase attacks (every 10 ticks = 0.5s)
-        int slamEvery = state.phase == 3 ? 8 : 12;
+        int slamEvery = state.phase == 3 ? 12 : 16;
         if (state.tickCounter % slamEvery == 0 && !players.isEmpty()) {
-            double dmg = 6.0 + (floor / 50.0) * 3.5;
+            double dmg = Math.min(14.0, 4.5 + (floor / 50.0) * 2.2);
             shockwave(boss, players, geom.theme().getParticle(), 9.0, dmg);
         }
-        int boltEvery = state.phase == 3 ? 10 : 18;
+        int boltEvery = state.phase == 3 ? 16 : 24;
         if (state.tickCounter % boltEvery == 0 && !players.isEmpty()) {
             Player target = players.get(ThreadLocalRandom.current().nextInt(players.size()));
             Location strike = target.getLocation();
             strike.getWorld().strikeLightningEffect(strike);
             target.playSound(strike, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.7f, 1.1f);
-            target.damage(5.0 + (floor / 50.0) * 2.5, boss);
+            target.damage(Math.min(11.0, 3.5 + (floor / 50.0) * 1.6), boss);
         }
     }
 
@@ -365,27 +365,27 @@ public final class DungeonBossController {
     }
 
     private void applyArmorAndBuffs(LivingEntity mob, int floor) {
-        if (floor >= 15) {
-            mob.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 20 * 600, floor >= 40 ? 1 : 0, false, false));
+        if (floor >= 20) {
+            mob.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 20 * 600, floor >= 50 ? 1 : 0, false, false));
         }
-        if (floor >= 30) {
-            mob.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 20 * 600, floor >= 60 ? 1 : 0, false, false));
+        if (floor >= 45) {
+            mob.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 20 * 600, floor >= 90 ? 1 : 0, false, false));
         }
         EntityEquipment eq = mob.getEquipment();
         if (eq == null) return;
         if (!(mob instanceof Zombie || mob instanceof AbstractSkeleton || mob instanceof PiglinAbstract || mob instanceof Vindicator)) return;
 
-        if (floor >= 45) {
+        if (floor >= 60) {
             eq.setHelmet(new ItemStack(Material.NETHERITE_HELMET));
             eq.setChestplate(new ItemStack(Material.NETHERITE_CHESTPLATE));
             eq.setLeggings(new ItemStack(Material.NETHERITE_LEGGINGS));
             eq.setBoots(new ItemStack(Material.NETHERITE_BOOTS));
-        } else if (floor >= 25) {
+        } else if (floor >= 30) {
             eq.setHelmet(new ItemStack(Material.DIAMOND_HELMET));
             eq.setChestplate(new ItemStack(Material.DIAMOND_CHESTPLATE));
             eq.setLeggings(new ItemStack(Material.DIAMOND_LEGGINGS));
             eq.setBoots(new ItemStack(Material.DIAMOND_BOOTS));
-        } else if (floor >= 10) {
+        } else if (floor >= 12) {
             eq.setHelmet(new ItemStack(Material.IRON_HELMET));
             eq.setChestplate(new ItemStack(Material.IRON_CHESTPLATE));
             eq.setLeggings(new ItemStack(Material.IRON_LEGGINGS));

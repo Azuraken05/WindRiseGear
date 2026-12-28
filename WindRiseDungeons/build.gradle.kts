@@ -1,5 +1,5 @@
 plugins { java }
-version = "1.4.1"
+version = "1.4.2"
 repositories {
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://jitpack.io")

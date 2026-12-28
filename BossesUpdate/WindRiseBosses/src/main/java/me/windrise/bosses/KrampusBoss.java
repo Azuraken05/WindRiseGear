@@ -40,9 +40,9 @@ public final class KrampusBoss implements BossManager.BossInstance {
         this.plugin = plugin;
         this.manager = manager;
         this.displayName = plugin.getConfig().getString("krampus.name", "Krampus");
-        this.maxHp = Math.max(20.0, Math.min(1024.0, plugin.getConfig().getDouble("krampus.hp", 900.0)));
-        double armor = plugin.getConfig().getDouble("krampus.armor", 12.0);
-        double dmg = plugin.getConfig().getDouble("krampus.attack-damage", 18.0);
+        this.maxHp = Math.max(20.0, Math.min(1024.0, plugin.getConfig().getDouble("krampus.hp", 620.0)));
+        double armor = plugin.getConfig().getDouble("krampus.armor", 7.0);
+        double dmg = plugin.getConfig().getDouble("krampus.attack-damage", 12.0);
         double scale = plugin.getConfig().getDouble("krampus.scale", 1.35);
 
         this.body = loc.getWorld().spawn(loc, PiglinBrute.class, mob -> {
@@ -97,9 +97,30 @@ public final class KrampusBoss implements BossManager.BossInstance {
     public double modifyOutgoingDamage(Player target, double baseDamage) {
         if (target != null && markedPlayerId != null && target.getUniqueId().equals(markedPlayerId)
                 && System.currentTimeMillis() < markExpiresMs) {
-            return baseDamage * plugin.getConfig().getDouble("krampus.mark-damage-mult", 1.5);
+            return baseDamage * plugin.getConfig().getDouble("krampus.mark-damage-mult", 1.25);
         }
         return baseDamage;
+    }
+
+    @Override
+    public void refreshHealthBar() {
+        if (!body.isValid() || body.isDead()) return;
+        double cur = Math.max(0.0, body.getHealth());
+        double pct = Math.max(0.0, Math.min(1.0, cur / Math.max(1.0, maxHp)));
+        bossBar.progress((float) pct);
+        bossBar.color(phase2 ? BossBar.Color.YELLOW : BossBar.Color.RED);
+        String phaseText = phase2 ? "&6[PHASE II]" : "&7Phase I";
+        long curR = Math.round(cur);
+        long maxR = Math.round(maxHp);
+        bossBar.name(plugin.color("&4&l" + displayName + " &7— " + phaseText + " &c❤ " + curR + "/" + maxR + " HP"));
+        body.customName(plugin.color("&4&l" + displayName + " &c❤ " + curR + "/" + maxR));
+
+        Location bLoc = body.getLocation();
+        List<Player> viewers = barViewers(bLoc.getWorld(), bLoc, 80.0);
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (viewers.contains(p)) p.showBossBar(bossBar);
+            else p.hideBossBar(bossBar);
+        }
     }
 
     @Override
@@ -107,10 +128,7 @@ public final class KrampusBoss implements BossManager.BossInstance {
         if (!body.isValid() || body.isDead()) return;
 
         double pct = Math.max(0.0, Math.min(1.0, body.getHealth() / Math.max(1.0, maxHp)));
-        bossBar.progress((float) pct);
-        String phaseText = phase2 ? "Phase II" : "Phase I";
-        bossBar.name(plugin.color("&4&l" + displayName + " &7— " + phaseText
-                + " &c(" + Math.round(body.getHealth()) + "/" + Math.round(maxHp) + " HP)"));
+        refreshHealthBar();
 
         // Snow + Flame + Smoke aura
         Location bLoc = body.getLocation();
@@ -120,10 +138,6 @@ public final class KrampusBoss implements BossManager.BossInstance {
         w.spawnParticle(Particle.SMOKE, bLoc.clone().add(0, 1.4, 0), 4, 0.5, 0.7, 0.5, 0.01);
 
         List<Player> nearby = nearbyPlayers(w, bLoc, 50.0);
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            if (nearby.contains(p)) p.showBossBar(bossBar);
-            else p.hideBossBar(bossBar);
-        }
 
         // Red particle aura around Naughty List Marked player
         if (markedPlayerId != null && nowMs < markExpiresMs) {
@@ -167,27 +181,27 @@ public final class KrampusBoss implements BossManager.BossInstance {
                 }
             }
             if (farthest != null) {
-                nextChainMs = nowMs + Math.max(4L, plugin.getConfig().getLong("krampus.chain-cooldown", 10L)) * 1000L;
+                nextChainMs = nowMs + Math.max(4L, plugin.getConfig().getLong("krampus.chain-cooldown", 13L)) * 1000L;
                 performChainPull(w, bLoc, farthest);
             }
         }
 
         // Birch Rod Flurry: fast 3-hit melee combo
         if (target != null && nowMs >= nextFlurryMs && target.getLocation().distanceSquared(bLoc) <= 20.25) {
-            nextFlurryMs = nowMs + Math.max(4L, plugin.getConfig().getLong("krampus.flurry-cooldown", 8L)) * 1000L;
+            nextFlurryMs = nowMs + Math.max(4L, plugin.getConfig().getLong("krampus.flurry-cooldown", 11L)) * 1000L;
             performBirchFlurry(target);
         }
 
         // Naughty List Mark
         if (nowMs >= nextMarkMs) {
-            nextMarkMs = nowMs + Math.max(6L, plugin.getConfig().getLong("krampus.mark-cooldown", 12L)) * 1000L;
+            nextMarkMs = nowMs + Math.max(6L, plugin.getConfig().getLong("krampus.mark-cooldown", 16L)) * 1000L;
             Player victim = nearby.get(ThreadLocalRandom.current().nextInt(nearby.size()));
-            int durSec = Math.max(2, plugin.getConfig().getInt("krampus.mark-duration", 6));
+            int durSec = Math.max(2, plugin.getConfig().getInt("krampus.mark-duration", 5));
             markedPlayerId = victim.getUniqueId();
             markExpiresMs = nowMs + durSec * 1000L;
             victim.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, durSec * 20, 0, false, true));
             String msg = plugin.getConfig().getString("krampus.messages.mark",
-                    "&4&l[NAUGHTY LIST] &c{player} &7has been marked! Krampus deals &c1.5x &7damage!");
+                    "&4&l[NAUGHTY LIST] &c{player} &7has been marked! Krampus deals &c1.25x &7damage!");
             broadcastNearby(bLoc, 55.0, msg.replace("{player}", victim.getName()));
             victim.playSound(victim.getLocation(), Sound.BLOCK_BELL_USE, 1.0f, 0.55f);
         }
@@ -195,15 +209,15 @@ public final class KrampusBoss implements BossManager.BossInstance {
         // Phase 2 Frost-Fire Ring & Arena Lightning
         if (phase2) {
             if (nowMs >= nextRingMs) {
-                nextRingMs = nowMs + 2500L;
+                nextRingMs = nowMs + 3500L;
                 performFrostFireRing(w, bLoc, nearby);
             }
             if (nowMs >= nextBoltMs) {
-                nextBoltMs = nowMs + 5000L;
+                nextBoltMs = nowMs + 7000L;
                 Player strikeTarget = nearby.get(ThreadLocalRandom.current().nextInt(nearby.size()));
                 Location sLoc = strikeTarget.getLocation();
                 w.strikeLightningEffect(sLoc);
-                strikeTarget.damage(plugin.getConfig().getDouble("krampus.lightning-damage", 8.0), body);
+                strikeTarget.damage(plugin.getConfig().getDouble("krampus.lightning-damage", 5.5), body);
             }
         }
     }
@@ -224,7 +238,7 @@ public final class KrampusBoss implements BossManager.BossInstance {
         Vector pull = bLoc.toVector().subtract(target.getLocation().toVector()).normalize().multiply(1.45);
         pull.setY(0.55);
         target.setVelocity(pull);
-        target.damage(plugin.getConfig().getDouble("krampus.chain-damage", 10.0), body);
+        target.damage(plugin.getConfig().getDouble("krampus.chain-damage", 6.5), body);
 
         target.playSound(target.getLocation(), "windrise:boss.krampus.chains", SoundCategory.HOSTILE, 1.1f, 1.0f);
         if (plugin.getConfig().getBoolean("sounds.use-vanilla-fallback", true)) {
@@ -233,6 +247,7 @@ public final class KrampusBoss implements BossManager.BossInstance {
     }
 
     private void performBirchFlurry(Player target) {
+        double hitDmg = plugin.getConfig().getDouble("krampus.flurry-hit-damage", 3.5);
         for (int hit = 0; hit < 3; hit++) {
             long delay = hit * 6L;
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
@@ -241,7 +256,7 @@ public final class KrampusBoss implements BossManager.BossInstance {
 
                 target.setFoodLevel(Math.max(0, target.getFoodLevel() - 2)); // 10% hunger strip
                 target.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 100, 0, false, true));
-                target.damage(5.0, body);
+                target.damage(hitDmg, body);
                 body.getWorld().spawnParticle(Particle.SNOWFLAKE, target.getLocation().add(0, 1.0, 0), 8, 0.3, 0.4, 0.3, 0.02);
                 body.getWorld().playSound(target.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.9f, 1.3f);
             }, delay);
@@ -249,7 +264,7 @@ public final class KrampusBoss implements BossManager.BossInstance {
     }
 
     private void performFrostFireRing(World w, Location center, List<Player> players) {
-        double dmg = plugin.getConfig().getDouble("krampus.ring-damage", 6.0);
+        double dmg = plugin.getConfig().getDouble("krampus.ring-damage", 4.0);
         for (int i = 0; i < 32; i++) {
             double angle = (Math.PI * 2.0 * i) / 32.0;
             double px = center.getX() + Math.cos(angle) * 5.0;
@@ -301,6 +316,17 @@ public final class KrampusBoss implements BossManager.BossInstance {
         String msg = plugin.getConfig().getString("krampus.messages.death",
                 "&a&l[Krampus] &fThe Yule Punisher was vanquished by &e{killer}&f!");
         Bukkit.broadcast(plugin.color(msg.replace("{killer}", killerName == null ? "the heroes" : killerName)));
+    }
+
+    private List<Player> barViewers(World w, Location center, double radius) {
+        double rSq = radius * radius;
+        List<Player> list = new ArrayList<>();
+        for (Player p : w.getPlayers()) {
+            if (p.isOnline() && p.getLocation().distanceSquared(center) <= rSq) {
+                list.add(p);
+            }
+        }
+        return list;
     }
 
     private List<Player> nearbyPlayers(World w, Location center, double radius) {

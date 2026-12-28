@@ -157,6 +157,7 @@ public final class CustomItems implements Listener {
 
         long now = System.currentTimeMillis();
         if ("silbon_sack".equals(id)) {
+            if (Bukkit.getPluginManager().isPluginEnabled("BossWeapons")) return;
             event.setCancelled(true);
             long cdMs = Math.max(1L, plugin.getConfig().getLong("silbon.drops.sack-cooldown", 6L)) * 1000L;
             long prev = sackCooldownMs.getOrDefault(p.getUniqueId(), 0L);
@@ -244,6 +245,7 @@ public final class CustomItems implements Listener {
     public void onRodHit(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player attacker)) return;
         if (!(event.getEntity() instanceof LivingEntity victim)) return;
+        if (Bukkit.getPluginManager().isPluginEnabled("BossWeapons")) return;
         if (!"krampus_rod".equals(getItemId(attacker.getInventory().getItemInMainHand()))) return;
 
         victim.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 1, false, true));

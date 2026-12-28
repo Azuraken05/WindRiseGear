@@ -35,9 +35,9 @@ public final class ElSilbonBoss implements BossManager.BossInstance {
         this.plugin = plugin;
         this.manager = manager;
         this.displayName = plugin.getConfig().getString("silbon.name", "El Silbón");
-        this.maxHp = Math.max(20.0, Math.min(1024.0, plugin.getConfig().getDouble("silbon.hp", 650.0)));
-        double armor = plugin.getConfig().getDouble("silbon.armor", 8.0);
-        double dmg = plugin.getConfig().getDouble("silbon.attack-damage", 14.0);
+        this.maxHp = Math.max(20.0, Math.min(1024.0, plugin.getConfig().getDouble("silbon.hp", 450.0)));
+        double armor = plugin.getConfig().getDouble("silbon.armor", 5.0);
+        double dmg = plugin.getConfig().getDouble("silbon.attack-damage", 9.5);
         double scale = plugin.getConfig().getDouble("silbon.scale", 1.35);
 
         this.body = loc.getWorld().spawn(loc, WitherSkeleton.class, mob -> {
@@ -57,8 +57,14 @@ public final class ElSilbonBoss implements BossManager.BossInstance {
             EntityEquipment eq = mob.getEquipment();
             if (eq != null) {
                 eq.setHelmet(items.createItem("silbon_hat"));
+                eq.setChestplate(outfitPiece(Material.LEATHER_CHESTPLATE, org.bukkit.inventory.EquipmentSlot.CHEST));
+                eq.setLeggings(outfitPiece(Material.LEATHER_LEGGINGS, org.bukkit.inventory.EquipmentSlot.LEGS));
+                eq.setBoots(outfitPiece(Material.LEATHER_BOOTS, org.bukkit.inventory.EquipmentSlot.FEET));
                 eq.setItemInMainHand(items.createItem("silbon_sack"));
                 eq.setHelmetDropChance(0f);
+                eq.setChestplateDropChance(0f);
+                eq.setLeggingsDropChance(0f);
+                eq.setBootsDropChance(0f);
                 eq.setItemInMainHandDropChance(0f);
             }
             mob.getPersistentDataContainer().set(manager.bossKey(), PersistentDataType.STRING, "silbon");
@@ -84,14 +90,32 @@ public final class ElSilbonBoss implements BossManager.BossInstance {
     @Override public double modifyOutgoingDamage(Player target, double baseDamage) { return baseDamage; }
 
     @Override
+    public void refreshHealthBar() {
+        if (!body.isValid() || body.isDead()) return;
+        double cur = Math.max(0.0, body.getHealth());
+        double pct = Math.max(0.0, Math.min(1.0, cur / Math.max(1.0, maxHp)));
+        bossBar.progress((float) pct);
+        bossBar.color(phase2 ? BossBar.Color.PURPLE : BossBar.Color.WHITE);
+        String phaseText = phase2 ? "&dPhase II" : "&7Phase I";
+        long curR = Math.round(cur);
+        long maxR = Math.round(maxHp);
+        bossBar.name(plugin.color("&f&l" + displayName + " &7— " + phaseText + " &c❤ " + curR + "/" + maxR + " HP"));
+        body.customName(plugin.color("&8&l" + displayName + " &c❤ " + curR + "/" + maxR));
+
+        Location bLoc = body.getLocation();
+        List<Player> viewers = barViewers(bLoc.getWorld(), bLoc, 80.0);
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (viewers.contains(p)) p.showBossBar(bossBar);
+            else p.hideBossBar(bossBar);
+        }
+    }
+
+    @Override
     public void tick(long nowMs) {
         if (!body.isValid() || body.isDead()) return;
 
         double pct = Math.max(0.0, Math.min(1.0, body.getHealth() / Math.max(1.0, maxHp)));
-        bossBar.progress((float) pct);
-        String phaseText = phase2 ? "Phase II" : "Phase I";
-        bossBar.name(plugin.color("&f&l" + displayName + " &7— " + phaseText
-                + " &f(" + Math.round(body.getHealth()) + "/" + Math.round(maxHp) + " HP)"));
+        refreshHealthBar();
 
         // Faint white/gray ash & soul trail
         Location bLoc = body.getLocation();
@@ -100,10 +124,6 @@ public final class ElSilbonBoss implements BossManager.BossInstance {
         w.spawnParticle(Particle.SOUL, bLoc.clone().add(0, 1.0, 0), 3, 0.4, 0.6, 0.4, 0.01);
 
         List<Player> nearby = nearbyPlayers(w, bLoc, 50.0);
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            if (nearby.contains(p)) p.showBossBar(bossBar);
-            else p.hideBossBar(bossBar);
-        }
 
         // Phase 2 transition (< 50% HP)
         double p2Thresh = plugin.getConfig().getDouble("silbon.phase2-threshold", 0.50);
@@ -142,10 +162,10 @@ public final class ElSilbonBoss implements BossManager.BossInstance {
                 double dot = look.dot(toBoss);
                 if (dot < 0.25) {
                     long start = lookAwayStartMs.computeIfAbsent(target.getUniqueId(), k -> nowMs);
-                    long neededMs = Math.max(2L, plugin.getConfig().getLong("silbon.stalk-look-away-seconds", 4L)) * 1000L;
+                    long neededMs = Math.max(2L, plugin.getConfig().getLong("silbon.stalk-look-away-seconds", 6L)) * 1000L;
                     if (nowMs - start >= neededMs) {
                         lookAwayStartMs.remove(target.getUniqueId());
-                        nextTeleportMs = nowMs + 8000L;
+                        nextTeleportMs = nowMs + 12000L;
                         teleportBehind(target);
                     }
                 } else {
@@ -165,7 +185,7 @@ public final class ElSilbonBoss implements BossManager.BossInstance {
                 }
             }
             if (hasClose) {
-                long cdMs = Math.max(3L, plugin.getConfig().getLong("silbon.slam-cooldown", 9L)) * 1000L;
+                long cdMs = Math.max(3L, plugin.getConfig().getLong("silbon.slam-cooldown", 12L)) * 1000L;
                 nextSlamMs = nowMs + cdMs;
                 performBoneSackSlam(w, bLoc, nearby);
             }
@@ -209,7 +229,7 @@ public final class ElSilbonBoss implements BossManager.BossInstance {
     }
 
     private void performBoneSackSlam(World w, Location center, List<Player> players) {
-        double dmg = plugin.getConfig().getDouble("silbon.slam-damage", 10.0);
+        double dmg = plugin.getConfig().getDouble("silbon.slam-damage", 6.5);
         var boneData = Material.BONE_BLOCK.createBlockData();
         for (int i = 0; i < 28; i++) {
             double angle = (Math.PI * 2.0 * i) / 28.0;
@@ -230,8 +250,8 @@ public final class ElSilbonBoss implements BossManager.BossInstance {
     }
 
     private void spawnRestlessBones(World w, Location center) {
-        for (int i = 0; i < 3; i++) {
-            double angle = (Math.PI * 2.0 * i) / 3.0;
+        for (int i = 0; i < 2; i++) {
+            double angle = (Math.PI * 2.0 * i) / 2.0;
             Location spawn = center.clone().add(Math.cos(angle) * 3.0, 0.2, Math.sin(angle) * 3.0);
             Skeleton s = w.spawn(spawn, Skeleton.class, sk -> {
                 sk.setShouldBurnInDay(false);
@@ -274,6 +294,17 @@ public final class ElSilbonBoss implements BossManager.BossInstance {
         Bukkit.broadcast(plugin.color(msg.replace("{killer}", killerName == null ? "the heroes" : killerName)));
     }
 
+    private List<Player> barViewers(World w, Location center, double radius) {
+        double rSq = radius * radius;
+        List<Player> list = new ArrayList<>();
+        for (Player p : w.getPlayers()) {
+            if (p.isOnline() && p.getLocation().distanceSquared(center) <= rSq) {
+                list.add(p);
+            }
+        }
+        return list;
+    }
+
     private List<Player> nearbyPlayers(World w, Location center, double radius) {
         double rSq = radius * radius;
         List<Player> list = new ArrayList<>();
@@ -307,6 +338,22 @@ public final class ElSilbonBoss implements BossManager.BossInstance {
                 p.sendMessage(plugin.color(rawMsg));
             }
         }
+    }
+
+    private static ItemStack outfitPiece(Material mat, org.bukkit.inventory.EquipmentSlot slot) {
+        ItemStack stack = new ItemStack(mat);
+        var meta = stack.getItemMeta();
+        if (meta != null) {
+            try {
+                var eq = meta.getEquippable();
+                eq.setSlot(slot);
+                eq.setModel(new NamespacedKey("windrise", "silbon"));
+                meta.setEquippable(eq);
+            } catch (Throwable ignored) {
+            }
+            stack.setItemMeta(meta);
+        }
+        return stack;
     }
 
     private static void setAttr(LivingEntity mob, Attribute attr, double value) {

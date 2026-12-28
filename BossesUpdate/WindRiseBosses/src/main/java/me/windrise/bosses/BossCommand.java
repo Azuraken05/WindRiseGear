@@ -26,6 +26,14 @@ public final class BossCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (args.length >= 1 && args[0].equalsIgnoreCase("mobilemode")) {
+            if (sender instanceof Player p) {
+                p.performCommand("bw mobilemode");
+            } else {
+                sender.sendMessage("This command can only be used in-game.");
+            }
+            return true;
+        }
         if (!sender.hasPermission("wrboss.admin")) {
             sender.sendMessage(plugin.color("&cYou do not have permission to do that."));
             return true;
@@ -114,7 +122,7 @@ public final class BossCommand implements CommandExecutor, TabCompleter {
         if (!sender.hasPermission("wrboss.admin")) return List.of();
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
-            match(out, args[0], "spawn", "killall", "reload", "give");
+            match(out, args[0], "spawn", "killall", "reload", "give", "mobilemode");
         } else if (args.length == 2 && args[0].equalsIgnoreCase("spawn")) {
             match(out, args[1], "silbon", "krampus");
         } else if (args.length == 2 && args[0].equalsIgnoreCase("give")) {

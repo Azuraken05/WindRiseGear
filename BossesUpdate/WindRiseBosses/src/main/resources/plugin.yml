@@ -1,12 +1,12 @@
 name: WindRiseBosses
-version: 1.0.0
+version: 1.2.0
 main: me.windrise.bosses.WindRiseBossesPlugin
 api-version: '26.3'
 description: Custom El Silbon and Krampus folklore bosses with matching resource pack visuals
 commands:
   wrboss:
     description: Spawn and manage El Silbon and Krampus bosses
-    usage: /wrboss <spawn <silbon|krampus> [x y z] | killall | reload | give <player> <item>>
+    usage: /wrboss <spawn <silbon|krampus> [x y z] | killall | reload | give <player> <item> | mobilemode>
     permission: wrboss.admin
 permissions:
   wrboss.admin:
