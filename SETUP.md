@@ -1,6 +1,6 @@
 # WindRise Plugin Suite — Server Folder Setup Guide
 
-This guide walks server owners through the exact `plugins/` folder layout, resource pack setup, configuration steps, and in-game setup commands for all 7 WindRise plugins.
+This guide walks server owners through the exact `plugins/` folder layout, resource pack setup, configuration steps, and in-game setup commands for all 8 WindRise plugins.
 
 ---
 
@@ -67,6 +67,11 @@ server/
     ├── WindRiseSafeZones-1.0.0.jar
     │   └── config.yml              # Square safe zones blocking natural hostile mob spawns
     │
+    ├── WindRiseSecurity-1.0.0.jar
+    ├── WindRiseSecurity/
+    │   ├── config.yml              # Auth (Bedrock auto-login), Boss-Safe Anti-Lag, Exploit Guard
+    │   └── auth.yml                # Auto-saved PBKDF2-SHA256 salted password hashes & sessions
+    │
     └── Geyser-Spigot/              # Optional (for Bedrock/mobile custom boss textures)
         ├── packs/
         │   └── <your-bedrock-pack>.mcpack
@@ -75,7 +80,7 @@ server/
             └── windrise_armor.json
 ```
 
-> **Note:** You can install any combination of these plugins independently. You do **not** need all 7 if you only want specific features (`WindRiseGear` automatically reads `WindRiseDungeons/data.yml` for **Deepest Dungeon** rankings, `WindRiseBossEvents` automatically detects `WindRiseBosses`, and `WindRiseBosses` automatically hands off weapon abilities when `BossWeapons` is installed).
+> **Note:** You can install any combination of these plugins independently. You do **not** need all 8 if you only want specific features (`WindRiseGear` automatically reads `WindRiseDungeons/data.yml` for **Deepest Dungeon** rankings, `WindRiseBossEvents` automatically detects `WindRiseBosses`, and `WindRiseBosses` automatically hands off weapon abilities when `BossWeapons` is installed).
 
 ---
 
@@ -115,6 +120,10 @@ server/
      - `mobile.*`: `double-tap-window-ms`, `auto-detect-bedrock`, `offhand-swap-ult`, `actionbar-hud`.
      - `protection.*`: `respect-safezones`, `allow-pvp-skills`.
      - `pity.*`: `enabled`, `hard-pity` (`10`), `soft-pity-start` (`6`), `base-chance` (`5.0`), `soft-pity-step` (`15.0`), `min-damage` (`10.0`), `broadcast-pity-drops`.
+   - `plugins/WindRiseSecurity/config.yml`:
+     - `auth.*`: `enabled`, `auto-login-bedrock` (`true`), `session-minutes` (`30`), `timeout-seconds` (`60`), `max-failed-attempts` (`5`), `lockout-minutes` (`5`), `max-accounts-per-ip` (`3`).
+     - `lag.*`: `item-clear-interval-seconds` (`300`), `min-item-age-seconds` (`20`), `max-mobs-per-chunk` (`35`), `max-projectiles-per-chunk` (`25`), `redstone-clock-limit` (`45`).
+     - `exploit.*`: `chat-cooldown-ms`, `command-cooldown-ms`, `max-book-pages`, `max-inv-clicks-per-sec`, `max-allowed-enchant-level` (`15`).
 7. **Start the server** and check the console for clean enable messages from each plugin.
 
 ---
@@ -187,6 +196,16 @@ Spawn whichever clickable Hub NPCs you want (stand where the NPC should face):
 /bw setpity <player> 9         # test guaranteed 10/10 Mythic Pity Drop on next boss kill
 ```
 
+### G. Set Up Security & Anti-Lag (`WindRiseSecurity`)
+```text
+/register <pass> <pass>        # Owner: join FIRST on your OP account to lock your username!
+/lag                           # check live TPS, MSPT, RAM, chunks & top worlds
+/wrsec status                  # verify Auth, Anti-Lag, and Exploit Guard status
+/wrsec clearitems              # manually sweep old junk ground items (valuables protected)
+/wrsec alts <player>           # check accounts sharing the same IP
+/wrsec resetpass <player> <pw> # safely reset a forgotten password without losing progress
+```
+
 ---
 
 ## 5. Permissions
@@ -200,6 +219,7 @@ Spawn whichever clickable Hub NPCs you want (stand where the NPC should face):
 | `BossWeapons` (`WindRiseBossWeapons`) | `bossweapons.use` | `bossweapons.admin` |
 | `WindRiseBuilds` | — | `windrisebuilds.admin` |
 | `WindRiseSafeZones` | — | `windrisesafezones.admin` |
+| `WindRiseSecurity` | `windrisesecurity.use` | `windrisesecurity.admin` *(+ `windrisesecurity.bypass`)* |
 
 ---
 
@@ -207,6 +227,6 @@ Spawn whichever clickable Hub NPCs you want (stand where the NPC should face):
 
 1. Stop your server.
 2. Delete only the old `.jar` file (e.g. `WindRiseDungeons-1.2.0.jar`) and drop the new `.jar` into `plugins/`.
-3. **Do NOT delete `data.yml`, `pity.yml`, or `players.yml`** — they store your saved hub coordinates, boss/wave spawn points, leaderboards, daily streaks, dungeon checkpoints, Boss Weapon Pity progress, and Mobile Mode toggles.
+3. **Do NOT delete `data.yml`, `pity.yml`, `players.yml`, or `auth.yml`** — they store your saved hub coordinates, boss/wave spawn points, leaderboards, daily streaks, dungeon checkpoints, Boss Weapon Pity progress, Mobile Mode toggles, and registered player accounts.
 4. Either merge new options from the updated default `config.yml` or back up your old `config.yml`, regenerate a fresh one on startup, and copy your custom values over.
 5. Start the server and run each plugin's `reload` command after any config edits.

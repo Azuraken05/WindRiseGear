@@ -1,6 +1,6 @@
 # WindRise Minecraft Plugin Suite
 
-A collection of 7 custom **Paper / Purpur 26.3** plugins built with **Java 25** and **Gradle** (Kotlin DSL). All player-facing UIs use **chest-style inventory GUIs, items, and plain commands** for full **Java + Bedrock (Geyser/Floodgate)** compatibility — no anvil/sign inputs, dialogs, or hotbar-key requirements.
+A collection of 8 custom **Paper / Purpur 26.3** plugins built with **Java 25** and **Gradle** (Kotlin DSL). All player-facing UIs use **chest-style inventory GUIs, items, and plain commands** for full **Java + Bedrock (Geyser/Floodgate)** compatibility — no anvil/sign inputs, dialogs, or hotbar-key requirements.
 
 > **New to installing these plugins?** See the step-by-step **[Server Folder Setup Guide (`SETUP.md`)](SETUP.md)** for the `plugins/` layout, resource pack setup, configuration tips, and in-game setup commands.
 
@@ -15,6 +15,7 @@ A collection of 7 custom **Paper / Purpur 26.3** plugins built with **Java 25** 
 | **WindRiseBossWeapons** | `2.2.0` | `WindRiseBossWeapons/` | *(soft: `WindRiseSafeZones`, `WindRiseBosses`, `WorldGuard`, `GriefPrevention`)* | Mythic stats, lore-accurate Passive/`[Use]`/`[Ult]` skills for all 53 boss weapons, Java + Bedrock/mobile controls, and Universal Boss Weapon Pity system |
 | **WindRiseBuilds** | `1.0.0` | `WindRiseBuilds/` | None (zero external deps) | Lag-free Sponge `.schem` (v2/v3) paster with async chunk preloading, batched placement, disk-backed undo, and cancel |
 | **WindRiseSafeZones** | `1.0.0` | `WindRiseSafeZones/` | None | Configurable square safe zones blocking natural hostile mob spawns while keeping custom boss/wave spawns working |
+| **WindRiseSecurity** | `1.0.0` | `WindRiseSecurity/` | *(soft: `floodgate`, `Geyser-Spigot`, `BossWeapons`, `WindRiseBosses`, `WindRiseDungeons`, `WindRiseGear`)* | PBKDF2 Java Login/Register with Floodgate Bedrock auto-login, Boss-Safe Anti-Lag, and Exploit Guard (complements `GrimAC`) |
 
 ---
 
@@ -82,6 +83,12 @@ A collection of 7 custom **Paper / Purpur 26.3** plugins built with **Java 25** 
 - Blocks natural hostile mob spawns inside configurable square zones while leaving `CUSTOM` / plugin spawns (bosses, waves, NPCs) untouched.
 - **Commands** (`windrisesafezones.admin`): `/safezone add <name> <radius>` · `/safezone remove <name>` · `/safezone list` · `/safezone reload`
 
+### 8. WindRiseSecurity (`1.0.0`)
+- **Login / Register Auth:** PBKDF2-HMAC-SHA256 hashed & salted passwords (`auth.yml`), automatic **Floodgate/Bedrock auto-login**, 30-minute same-IP session restore, full unauthenticated lockdown + 60s timeout, brute-force IP lockout (`5` fails → `5m`), max accounts per IP (`3`), duplicate-login & capitalization spoof protection, and console password log filter.
+- **Boss-Safe Anti-Lag:** 5-minute smart junk item cleaner (**never** deletes Boss Weapons, PDC/custom-model/enchanted items, Netherite, Diamonds, Shulkers, Totems, Elytra, or dungeon drops), natural/spawner/breeding chunk entity capper (`35` mobs / `25` projectiles — skips bosses, NPCs, pets, villagers, named mobs, and `windrise_dungeons`), runaway redstone clock guard, and live `/lag` (`/tps`).
+- **Exploit Guard *(complements `GrimAC`)*:** Chat (`1s`) & command (`0.5s`) spam cooldowns (whitelisting auth & boss-skill commands), oversized book-crash & sign length caps, inventory click-flood limiter (`25`/s), and safe illegal-item sanitizer (caps hacked enchants `>15`, safely allowing WindRise's Sharpness/Protection/Efficiency X).
+- **Commands:** `/register` *(alias: `/reg`)* `<pass> <pass>` · `/login` *(alias: `/l`)* `<pass>` · `/changepassword` *(alias: `/cpw`)* `<old> <new>` · `/logout` · `/lag` *(aliases: `/tps`, `/serverlag`)* · `/wrsec <status | tps | clearitems | alerts | alts <player> | resetpass <player> <newpass> | unregister <player> | forcelogin <player> | reload>`
+
 ---
 
 ## Building from Source
@@ -106,10 +113,11 @@ Output JARs are generated in each plugin's `build/libs/` directory:
 - `WindRiseBossWeapons/build/libs/WindRiseBossWeapons-2.2.0.jar`
 - `WindRiseBuilds/build/libs/WindRiseBuilds-1.0.0.jar`
 - `WindRiseSafeZones/build/libs/WindRiseSafeZones-1.0.0.jar`
+- `WindRiseSecurity/build/libs/WindRiseSecurity-1.0.0.jar`
 
 ## Notes for Public Clones
-- **Schematics, resource pack archives, keys, and local promo/build folders are excluded** from this repository (`.gitignore` ignores `*.schem`, `*.schematic`, `*.zip`, `*.mcpack`, `*.pem`, `ShopUpdate/`, `BossesUpdate/output/`, `PatchV10Update/`, `Reference Skin/`, `TikTokPromo/`, and runtime `data.yml`/`pity.yml`/`players.yml`).
+- **Schematics, resource pack archives, keys, and local promo/build folders are excluded** from this repository (`.gitignore` ignores `*.schem`, `*.schematic`, `*.zip`, `*.mcpack`, `*.pem`, `ShopUpdate/`, `BossesUpdate/output/`, `PatchV10Update/`, `Reference Skin/`, `TikTokPromo/`, and runtime `data.yml`/`pity.yml`/`players.yml`/`auth.yml`).
   - For **WindRiseBuilds**, place `.schem` files in `plugins/WindRiseBuilds/schematics/` on your server.
   - For **WindRiseDungeons**, place `.schem` files in `plugins/WindRiseDungeons/schematics/` (or leave empty to use the 12 built-in procedural dungeon themes).
   - For **WindRiseBosses**, source assets and the pack builder script live under `BossesUpdate/WindRiseBosses_RP/` and `BossesUpdate/tools/BuildBossPacks.java`.
-- **Permissions:** Admin commands use `windrisegear.admin`, `windrisedungeons.admin`, `windrisebossevents.admin`, `wrboss.admin`, `bossweapons.admin`, `windrisebuilds.admin`, and `windrisesafezones.admin` (all default to `op`).
+- **Permissions:** Admin commands use `windrisegear.admin`, `windrisedungeons.admin`, `windrisebossevents.admin`, `wrboss.admin`, `bossweapons.admin`, `windrisebuilds.admin`, `windrisesafezones.admin`, and `windrisesecurity.admin` (all default to `op`).
