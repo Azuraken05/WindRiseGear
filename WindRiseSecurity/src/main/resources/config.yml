@@ -1,0 +1,49 @@
+# WindRiseSecurity 1.0.0 - Login/Register Auth, Boss-Safe Anti-Lag, & Exploit Guard
+
+auth:
+  enabled: true
+  # Automatically authenticate Bedrock/Geyser players verified by Floodgate
+  auto-login-bedrock: true
+  # Remember a logged-in player's session from the same IP (0 = disable)
+  session-minutes: 30
+  # Kick unauthenticated players after this many seconds
+  timeout-seconds: 60
+  min-password-length: 6
+  max-password-length: 32
+  block-weak-passwords: true
+  max-failed-attempts: 5
+  lockout-minutes: 5
+  max-accounts-per-ip: 3
+  # Prevent impersonation using different capitalization of a registered username
+  enforce-exact-case: true
+  # Prevent logging in while the same username (case-insensitive) is already online
+  block-duplicate-login: true
+
+lag:
+  enabled: true
+  # Clear only non-protected junk ground items every N seconds (0 = disable auto sweep)
+  item-clear-interval-seconds: 300
+  # Never delete freshly dropped items younger than this many seconds
+  min-item-age-seconds: 20
+  # Trim excess NATURAL/SPAWNER/BREEDING mobs per chunk (never bosses, pets, villagers, or named mobs)
+  max-mobs-per-chunk: 35
+  # Trim excess arrows/projectiles per chunk
+  max-projectiles-per-chunk: 25
+  # Pause fast redstone clocks exceeding this many toggles in 2 seconds
+  redstone-clock-limit: 45
+  redstone-cooldown-seconds: 10
+  # Skip aggressive chunk entity trimming inside windrise_dungeons
+  protect-dungeon-world: true
+
+exploit:
+  enabled: true
+  chat-cooldown-ms: 1000
+  command-cooldown-ms: 500
+  max-book-pages: 50
+  max-book-page-chars: 512
+  max-sign-line-chars: 64
+  max-inv-clicks-per-sec: 25
+  # Strips impossible hacked enchantments (> max-allowed-enchant-level) & unstacks non-stackables
+  block-illegal-items: true
+  # Safely allows WindRise Boss/Harbinger Sharpness X, Protection X, Efficiency X!
+  max-allowed-enchant-level: 15
