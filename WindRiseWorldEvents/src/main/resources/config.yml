@@ -1,0 +1,30 @@
+world-events:
+  enabled: true
+  interval-minutes: 25
+  min-players: 1
+  world: "world"
+  blood-moon-duration-seconds: 300
+  meteor-duration-seconds: 240
+  leyline-duration-seconds: 300
+  starfall-duration-seconds: 180
+  goblin-duration-seconds: 180
+  harvest-duration-seconds: 300
+  voidstorm-duration-seconds: 240
+  seelie-spawn-interval-minutes: 12
+
+discord:
+  enabled: true
+  channel-name: "global"
+  channel-id: ""
+  role-ping: ""
+
+fishing:
+  custom-fish-enabled: true
+  tournament-enabled: true
+  tournament-interval-minutes: 60
+  tournament-duration-minutes: 15
+  rewards:
+    first: 50000.0
+    second: 25000.0
+    third: 10000.0
+    participation: 2000.0

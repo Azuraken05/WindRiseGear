@@ -1,0 +1,76 @@
+package me.windrise.worldevents;
+
+import org.bukkit.Bukkit;
+
+import java.lang.reflect.Method;
+import java.util.logging.Level;
+
+public final class DiscordBridge {
+    private final WorldEventsPlugin plugin;
+    private boolean hookReady = false;
+    private boolean warnedMissingChannel = false;
+
+    private Method srvGetPlugin;
+    private Method srvGetChannelByName;
+    private Method srvGetMainChannel;
+    private Method utilGetChannelById;
+    private Method utilQueueMessage;
+
+    public DiscordBridge(WorldEventsPlugin plugin) {
+        this.plugin = plugin;
+    }
+
+    private boolean ensureHooked() {
+        if (!plugin.getConfig().getBoolean("discord.enabled", true)) return false;
+        if (!Bukkit.getPluginManager().isPluginEnabled("DiscordSRV")) {
+            hookReady = false;
+            return false;
+        }
+        if (hookReady) return true;
+        try {
+            Class<?> srvClass = Class.forName("github.scarsz.discordsrv.DiscordSRV");
+            Class<?> utilClass = Class.forName("github.scarsz.discordsrv.util.DiscordUtil");
+            Class<?> textChannelClass = Class.forName("github.scarsz.discordsrv.dependencies.jda.api.entities.TextChannel");
+            srvGetPlugin = srvClass.getMethod("getPlugin");
+            srvGetChannelByName = srvClass.getMethod("getDestinationTextChannelForGameChannelName", String.class);
+            srvGetMainChannel = srvClass.getMethod("getMainTextChannel");
+            utilGetChannelById = utilClass.getMethod("getTextChannelById", String.class);
+            utilQueueMessage = utilClass.getMethod("queueMessage", textChannelClass, String.class);
+            hookReady = true;
+            return true;
+        } catch (Throwable t) {
+            plugin.getLogger().log(Level.WARNING, "DiscordSRV hook failed", t);
+            hookReady = false;
+            return false;
+        }
+    }
+
+    public void sendMessage(String message) {
+        if (message == null || message.isBlank() || !ensureHooked()) return;
+        try {
+            Object srv = srvGetPlugin.invoke(null);
+            if (srv == null) return;
+            Object channel = null;
+            String channelId = plugin.getConfig().getString("discord.channel-id", "").trim();
+            if (!channelId.isEmpty()) channel = utilGetChannelById.invoke(null, channelId);
+            if (channel == null) {
+                String chName = plugin.getConfig().getString("discord.channel-name", "global").trim();
+                if (!chName.isEmpty()) channel = srvGetChannelByName.invoke(srv, chName);
+            }
+            if (channel == null) channel = srvGetMainChannel.invoke(srv);
+            if (channel == null) {
+                if (!warnedMissingChannel) {
+                    warnedMissingChannel = true;
+                    plugin.getLogger().warning("DiscordSRV channel not ready; skipping world event announcement.");
+                }
+                return;
+            }
+            warnedMissingChannel = false;
+            String ping = plugin.getConfig().getString("discord.role-ping", "").trim();
+            String finalMsg = ping.isEmpty() ? message : (ping + "\n" + message);
+            utilQueueMessage.invoke(null, channel, finalMsg);
+        } catch (Throwable t) {
+            plugin.getLogger().log(Level.WARNING, "Failed to send DiscordSRV message", t);
+        }
+    }
+}

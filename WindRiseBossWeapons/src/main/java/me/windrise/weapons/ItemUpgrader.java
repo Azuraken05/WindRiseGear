@@ -16,7 +16,7 @@ import org.bukkit.persistence.PersistentDataType;
 import java.util.*;
 
 public final class ItemUpgrader {
-    private static final int UPGRADE_VERSION = 3;
+    private static final int UPGRADE_VERSION = 6;
 
     private final BossWeaponsPlugin plugin;
     private final NamespacedKey bossKey;
@@ -57,6 +57,9 @@ public final class ItemUpgrader {
         removeOurModifiers(meta);
 
         // Vanilla player base attack damage is 1.0, so modifier = desired - 1.0
+        if (stack.getType() == Material.BOW) {
+            meta.addEnchant(Enchantment.INFINITY, 1, true);
+        }
         if (stack.getType() != Material.BOW && stack.getType() != Material.CROSSBOW) {
             double dmgMod = Math.max(4.0, profile.attackDamage() - 1.0);
             meta.addAttributeModifier(Attribute.ATTACK_DAMAGE,
@@ -111,16 +114,16 @@ public final class ItemUpgrader {
             } catch (Throwable ignored) {
             }
             if (profile.defaultMaterial() == Material.BOW) {
-                meta.addEnchant(Enchantment.POWER, 8, true);
+                meta.addEnchant(Enchantment.POWER, 9, true);
                 meta.addEnchant(Enchantment.UNBREAKING, 5, true);
                 meta.addEnchant(Enchantment.INFINITY, 1, true);
             } else if (profile.defaultMaterial() == Material.TRIDENT) {
-                meta.addEnchant(Enchantment.IMPALING, 7, true);
+                meta.addEnchant(Enchantment.IMPALING, 8, true);
                 meta.addEnchant(Enchantment.LOYALTY, 3, true);
                 meta.addEnchant(Enchantment.UNBREAKING, 5, true);
             } else {
-                meta.addEnchant(Enchantment.SHARPNESS, 8, true);
-                meta.addEnchant(Enchantment.LOOTING, 4, true);
+                meta.addEnchant(Enchantment.SHARPNESS, 9, true);
+                meta.addEnchant(Enchantment.LOOTING, 5, true);
                 meta.addEnchant(Enchantment.UNBREAKING, 5, true);
             }
             stack.setItemMeta(meta);

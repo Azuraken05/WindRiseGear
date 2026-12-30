@@ -1,4 +1,4 @@
-# BossWeapons 2.0.0 - All 53 WindRise Boss Dropped Weapons
+# BossWeapons 3.0.0 - All 53 WindRise Boss Weapons, Unbreakable Armor Passives & Bow Crosshairs
 # Drop-in replacement for BossWeapons-1.0.0-newbosses.jar
 
 settings:
@@ -6,6 +6,7 @@ settings:
   cooldown-mult: 1.0
   max-targets: 15
   auto-upgrade-on-hold: true
+  admin-spam-skills: true
 
 mobile:
   # Double-tap Use (Right-Click) within this window (ms) triggers Ultimate in Mobile Mode
@@ -38,3 +39,20 @@ pity:
   min-damage: 10.0
   # Announce pity weapon drops to the whole server
   broadcast-pity-drops: true
+
+armor-passives:
+  # Passive-ONLY abilities exclusively on Unbreakable Mythic Boss Armor
+  enabled: true
+
+bow-crosshair:
+  # Custom per-bow themed aiming reticle HUD when holding/drawing custom boss bows
+  enabled: true
+
+boss-visuals:
+  # Automatically hide underlying mob body/face on spawned humanoid bosses wearing full windrise:* armor
+  # and attach full-skin ArmorStand proxies for Pillager/Illager/Witch bosses!
+  hide-mob-body: true
+
+boss-skills:
+  # Extra unique telegraphed skills for all custom bosses + gentle HP/toughness scaling
+  enabled: true

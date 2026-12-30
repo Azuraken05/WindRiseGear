@@ -1,0 +1,19 @@
+name: ClassMage
+version: 2.1.0
+main: me.windrise.mage.ClassMagePlugin
+api-version: '26.3'
+softdepend: [AuraSkills, WindRiseSafeZones, WorldGuard, GriefPrevention]
+commands:
+  mage:
+    aliases: [class, spells, perks]
+    description: Open the ClassMage menu, spells, and perks
+    usage: /mage [spells|perks|wand|orb|select <class>|xp <player> <amount>|setclass <player> <class>|reload]
+  mageorb:
+    permission: classmage.admin
+    description: Give Mage Orbs to a player
+    usage: /mageorb <player> [amount]
+permissions:
+  classmage.use:
+    default: true
+  classmage.admin:
+    default: op

@@ -28,6 +28,10 @@ public final class BossWeaponsPlugin extends JavaPlugin implements Listener, Com
     private SkillExecutor skills;
     private MobileInputHandler mobile;
     private PityManager pity;
+    private ArmorPassiveEngine armorPassives;
+    private BowCrosshairHandler bowCrosshair;
+    private BossVisualHelper bossVisuals;
+    private BossSkillEnhancer bossSkills;
 
     @Override
     public void onEnable() {
@@ -40,6 +44,10 @@ public final class BossWeaponsPlugin extends JavaPlugin implements Listener, Com
         this.passives.setSkills(skills);
         this.mobile = new MobileInputHandler(this, registry, skills);
         this.pity = new PityManager(this, registry, upgrader, protection);
+        this.armorPassives = new ArmorPassiveEngine(this, registry);
+        this.bowCrosshair = new BowCrosshairHandler(this, registry);
+        this.bossVisuals = new BossVisualHelper(this, registry);
+        this.bossSkills = new BossSkillEnhancer(this, bossVisuals);
 
         var pm = getServer().getPluginManager();
         pm.registerEvents(this, this);
@@ -47,10 +55,18 @@ public final class BossWeaponsPlugin extends JavaPlugin implements Listener, Com
         pm.registerEvents(skills, this);
         pm.registerEvents(mobile, this);
         pm.registerEvents(pity, this);
+        pm.registerEvents(armorPassives, this);
+        pm.registerEvents(bowCrosshair, this);
+        pm.registerEvents(bossVisuals, this);
+        pm.registerEvents(bossSkills, this);
 
         passives.startAuraTask();
         mobile.startHudTask();
         pity.startCleanupTask();
+        armorPassives.startPassiveAuraTask();
+        bowCrosshair.startTask();
+        bossVisuals.startSyncTask();
+        bossSkills.startTask();
 
         for (String cmdName : List.of("bossweapon", "skill", "pity")) {
             var cmd = getCommand(cmdName);
@@ -60,12 +76,15 @@ public final class BossWeaponsPlugin extends JavaPlugin implements Listener, Com
             }
         }
 
-        getLogger().info("BossWeapons v" + getPluginMeta().getVersion() + " enabled with " + registry.all().size() + " mythic boss weapon profiles + Pity System!");
+        getLogger().info("BossWeapons v" + getPluginMeta().getVersion() + " enabled with " + registry.all().size()
+                + " mythic weapons, Unbreakable armor passives, bow crosshairs & Pity System!");
     }
 
     @Override
     public void onDisable() {
         if (pity != null) pity.save();
+        if (bossVisuals != null) bossVisuals.cleanupAll();
+        if (skills != null) skills.restoreFrozenMobs();
     }
 
     public Component color(String text) {
@@ -75,9 +94,17 @@ public final class BossWeaponsPlugin extends JavaPlugin implements Listener, Com
 
     private void tryAutoUpgrade(ItemStack stack) {
         if (stack == null || !getConfig().getBoolean("settings.auto-upgrade-on-hold", true)) return;
-        if (upgrader.isUpgraded(stack)) return;
-        BossWeaponProfile prof = registry.match(stack);
-        if (prof != null) upgrader.upgradeInPlace(stack, prof);
+        if (!upgrader.isUpgraded(stack)) {
+            BossWeaponProfile prof = registry.match(stack);
+            if (prof != null) {
+                upgrader.upgradeInPlace(stack, prof);
+                return;
+            }
+        }
+        if (armorPassives != null && !armorPassives.isUpgraded(stack)) {
+            BossWeaponProfile ap = armorPassives.matchUnbreakableArmor(stack);
+            if (ap != null) armorPassives.upgradeArmorInPlace(stack, ap);
+        }
     }
 
     @EventHandler
@@ -159,11 +186,18 @@ public final class BossWeaponsPlugin extends JavaPlugin implements Listener, Com
                     return true;
                 }
                 int count = 0;
+                int armorCount = 0;
                 for (ItemStack s : p.getInventory().getContents()) {
                     BossWeaponProfile prof = registry.match(s);
                     if (prof != null && upgrader.upgradeInPlace(s, prof)) count++;
+                    BossWeaponProfile ap = armorPassives.matchUnbreakableArmor(s);
+                    if (ap != null && armorPassives.upgradeArmorInPlace(s, ap)) armorCount++;
                 }
-                p.sendMessage(color("&aUpgraded &f" + count + " &aboss weapon(s) in your inventory to Mythic v2.1!"));
+                for (ItemStack s : p.getInventory().getArmorContents()) {
+                    BossWeaponProfile ap = armorPassives.matchUnbreakableArmor(s);
+                    if (ap != null && armorPassives.upgradeArmorInPlace(s, ap)) armorCount++;
+                }
+                p.sendMessage(color("&aUpgraded &f" + count + " &aboss weapon(s) & &f" + armorCount + " &aUnbreakable armor piece(s) to Mythic v3.0!"));
             }
             case "pity" -> handlePityCommand(sender, args, 1);
             case "setpity" -> {
@@ -194,6 +228,31 @@ public final class BossWeaponsPlugin extends JavaPlugin implements Listener, Com
             case "list" -> {
                 List<String> ids = registry.all().stream().map(BossWeaponProfile::bossId).sorted().toList();
                 sender.sendMessage(color("&bBoss Weapons (&f" + ids.size() + "&b): &f" + String.join(", ", ids)));
+            }
+            case "givearmor" -> {
+                if (!sender.hasPermission("bossweapons.admin")) {
+                    sender.sendMessage(color("&cNo permission."));
+                    return true;
+                }
+                if (args.length < 2) {
+                    sender.sendMessage(color("&eUsage: /bw givearmor <bossId> [player]"));
+                    return true;
+                }
+                BossWeaponProfile prof = registry.getByBoss(args[1]);
+                if (prof == null) {
+                    sender.sendMessage(color("&cUnknown boss ID: &f" + args[1] + "&c. Use &f/bw list"));
+                    return true;
+                }
+                Player target = args.length >= 3 ? Bukkit.getPlayer(args[2]) : (sender instanceof Player p ? p : null);
+                if (target == null) {
+                    sender.sendMessage(color("&cPlayer not found."));
+                    return true;
+                }
+                for (ItemStack piece : armorPassives.createFreshArmorSet(prof)) {
+                    Map<Integer, ItemStack> rem = target.getInventory().addItem(piece);
+                    for (ItemStack left : rem.values()) target.getWorld().dropItemNaturally(target.getLocation(), left);
+                }
+                sender.sendMessage(color("&aGave full Unbreakable &6" + prof.bossDisplayName() + " &aArmor Set to &f" + target.getName() + "&a!"));
             }
             case "give" -> {
                 if (!sender.hasPermission("bossweapons.admin")) {
@@ -264,10 +323,10 @@ public final class BossWeaponsPlugin extends JavaPlugin implements Listener, Com
         }
         if (args.length == 1) {
             String pref = args[0].toLowerCase(Locale.ROOT);
-            for (String s : List.of("info", "list", "pity", "setpity", "upgrade", "mobilemode", "give", "reload")) {
+            for (String s : List.of("info", "list", "pity", "setpity", "upgrade", "mobilemode", "give", "givearmor", "reload")) {
                 if (s.startsWith(pref)) out.add(s);
             }
-        } else if (args.length == 2 && args[0].equalsIgnoreCase("give")) {
+        } else if (args.length == 2 && (args[0].equalsIgnoreCase("give") || args[0].equalsIgnoreCase("givearmor"))) {
             String pref = args[1].toLowerCase(Locale.ROOT);
             for (BossWeaponProfile prof : registry.all()) {
                 if (prof.bossId().startsWith(pref)) out.add(prof.bossId());
@@ -277,7 +336,7 @@ public final class BossWeaponsPlugin extends JavaPlugin implements Listener, Com
             for (Player p : Bukkit.getOnlinePlayers()) {
                 if (p.getName().toLowerCase(Locale.ROOT).startsWith(pref)) out.add(p.getName());
             }
-        } else if (args.length == 3 && args[0].equalsIgnoreCase("give")) {
+        } else if (args.length == 3 && (args[0].equalsIgnoreCase("give") || args[0].equalsIgnoreCase("givearmor"))) {
             String pref = args[2].toLowerCase(Locale.ROOT);
             for (Player p : Bukkit.getOnlinePlayers()) {
                 if (p.getName().toLowerCase(Locale.ROOT).startsWith(pref)) out.add(p.getName());

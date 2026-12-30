@@ -6,9 +6,9 @@ sounds:
 
 silbon:
   name: "El Silbón"
-  hp: 800.0
-  armor: 10.0
-  attack-damage: 13.0
+  hp: 1300.0
+  armor: 8.0
+  attack-damage: 14.0
   scale: 1.35
   whistle-cooldown-p1: 7
   whistle-cooldown-p2: 4
@@ -17,14 +17,14 @@ silbon:
   whistle-max-volume: 1.45
   stalk-look-away-seconds: 6
   slam-cooldown: 12
-  slam-damage: 10.0
+  slam-damage: 11.0
   phase2-threshold: 0.50
   drops:
     diamonds-min: 15
     diamonds-max: 25
     xp: 500
     sack-cooldown: 6
-    sack-damage: 8.0
+    sack-damage: 11.5
   messages:
     spawn: "&8&l[El Silbón] &7A chilling whistle echoes across the plains..."
     phase2: "&8&l[El Silbón] &f*SHRIEK* &7The Restless Bones awaken from the sack!"
@@ -32,21 +32,21 @@ silbon:
 
 krampus:
   name: "Krampus"
-  hp: 950.0
-  armor: 12.0
-  attack-damage: 15.0
+  hp: 1400.0
+  armor: 10.0
+  attack-damage: 16.0
   scale: 1.35
   chain-cooldown: 13
   chain-range: 18.0
-  chain-damage: 9.0
+  chain-damage: 10.0
   flurry-cooldown: 11
-  flurry-hit-damage: 5.0
+  flurry-hit-damage: 6.0
   mark-cooldown: 16
   mark-duration: 5
   mark-damage-mult: 1.25
   phase2-threshold: 0.40
-  ring-damage: 7.0
-  lightning-damage: 8.5
+  ring-damage: 8.5
+  lightning-damage: 10.0
   drops:
     diamonds-min: 20
     diamonds-max: 35

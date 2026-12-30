@@ -35,12 +35,14 @@ public final class KrampusBoss implements BossManager.BossInstance {
     private long nextMarkMs = 0L;
     private long nextRingMs = 0L;
     private long nextBoltMs = 0L;
+    private long nextCoalRainMs = 0L;
+    private long nextVortexMs = 0L;
 
     public KrampusBoss(WindRiseBossesPlugin plugin, BossManager manager, CustomItems items, Location loc) {
         this.plugin = plugin;
         this.manager = manager;
         this.displayName = plugin.getConfig().getString("krampus.name", "Krampus");
-        this.maxHp = Math.max(20.0, Math.min(1024.0, plugin.getConfig().getDouble("krampus.hp", 620.0)));
+        this.maxHp = Math.max(20.0, Math.min(2048.0, plugin.getConfig().getDouble("krampus.hp", 1400.0)));
         double armor = plugin.getConfig().getDouble("krampus.armor", 7.0);
         double dmg = plugin.getConfig().getDouble("krampus.attack-damage", 12.0);
         double scale = plugin.getConfig().getDouble("krampus.scale", 1.35);
@@ -217,7 +219,42 @@ public final class KrampusBoss implements BossManager.BossInstance {
                 Player strikeTarget = nearby.get(ThreadLocalRandom.current().nextInt(nearby.size()));
                 Location sLoc = strikeTarget.getLocation();
                 w.strikeLightningEffect(sLoc);
-                strikeTarget.damage(plugin.getConfig().getDouble("krampus.lightning-damage", 5.5), body);
+                strikeTarget.damage(plugin.getConfig().getDouble("krampus.lightning-damage", 10.0), body);
+            }
+            // NEW Phase 2 Skill: Blizzard Vortex (pulls players in + chilling slam!)
+            if (nowMs >= nextVortexMs) {
+                nextVortexMs = nowMs + 11000L;
+                broadcastNearby(bLoc, 50.0, "&4&l[Krampus] &bBlizzard Vortex!");
+                w.spawnParticle(Particle.SNOWFLAKE, bLoc.clone().add(0, 1.0, 0), 50, 4.0, 1.5, 4.0, 0.12);
+                w.playSound(bLoc, Sound.ENTITY_WITHER_SHOOT, 1.0f, 0.6f);
+                for (Player p : nearby) {
+                    if (p.getLocation().distanceSquared(bLoc) <= 225.0) {
+                        Vector pull = bLoc.toVector().subtract(p.getLocation().toVector());
+                        if (pull.lengthSquared() > 0.5) p.setVelocity(pull.normalize().multiply(0.95).setY(0.35));
+                        p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 2, false, true));
+                        p.damage(plugin.getConfig().getDouble("krampus.ring-damage", 8.5), body);
+                    }
+                }
+            }
+        }
+
+        // NEW Skill: Coal Meteor Rain (telegraphed blazing coal impacts!)
+        if (nowMs >= nextCoalRainMs) {
+            nextCoalRainMs = nowMs + (phase2 ? 9000L : 13000L);
+            broadcastNearby(bLoc, 50.0, "&4&l[Krampus] &6Coal Meteor Rain!");
+            for (Player p : nearby) {
+                Location dst = p.getLocation().clone();
+                w.spawnParticle(Particle.FLAME, dst.clone().add(0, 0.3, 0), 20, 1.2, 0.1, 1.2, 0.02);
+                Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                    w.spawnParticle(Particle.EXPLOSION, dst.clone().add(0, 0.5, 0), 3, 0.6, 0.3, 0.6, 0.0);
+                    w.spawnParticle(Particle.LAVA, dst.clone().add(0, 0.6, 0), 18, 1.0, 0.5, 1.0, 0.08);
+                    w.playSound(dst, Sound.ENTITY_GENERIC_EXPLODE, 0.85f, 0.85f);
+                    double cDmg = plugin.getConfig().getDouble("krampus.chain-damage", 10.0);
+                    for (Player hit : nearbyPlayers(w, dst, 3.8)) {
+                        hit.setFireTicks(Math.max(hit.getFireTicks(), 60));
+                        hit.damage(cDmg, body);
+                    }
+                }, 18L);
             }
         }
     }

@@ -30,12 +30,13 @@ public final class ElSilbonBoss implements BossManager.BossInstance {
     private long nextWhistleMs = 0L;
     private long nextSlamMs = 0L;
     private long nextTeleportMs = 0L;
+    private long nextBarrageMs = 0L;
 
     public ElSilbonBoss(WindRiseBossesPlugin plugin, BossManager manager, CustomItems items, Location loc) {
         this.plugin = plugin;
         this.manager = manager;
         this.displayName = plugin.getConfig().getString("silbon.name", "El Silbón");
-        this.maxHp = Math.max(20.0, Math.min(1024.0, plugin.getConfig().getDouble("silbon.hp", 450.0)));
+        this.maxHp = Math.max(20.0, Math.min(2048.0, plugin.getConfig().getDouble("silbon.hp", 1300.0)));
         double armor = plugin.getConfig().getDouble("silbon.armor", 5.0);
         double dmg = plugin.getConfig().getDouble("silbon.attack-damage", 9.5);
         double scale = plugin.getConfig().getDouble("silbon.scale", 1.35);
@@ -188,6 +189,37 @@ public final class ElSilbonBoss implements BossManager.BossInstance {
                 long cdMs = Math.max(3L, plugin.getConfig().getLong("silbon.slam-cooldown", 12L)) * 1000L;
                 nextSlamMs = nowMs + cdMs;
                 performBoneSackSlam(w, bLoc, nearby);
+            }
+        }
+
+        // NEW Skill: Marrow Barrage (3-bolt bone shard fan!)
+        if (target != null && nowMs >= nextBarrageMs && target.getLocation().distanceSquared(bLoc) <= 484.0) {
+            nextBarrageMs = nowMs + (phase2 ? 7500L : 11000L);
+            performMarrowBarrage(w, bLoc, target);
+        }
+    }
+
+    private void performMarrowBarrage(World w, Location bLoc, Player target) {
+        double dmg = plugin.getConfig().getDouble("silbon.sack-damage", 11.5);
+        Location start = bLoc.clone().add(0, 1.5, 0);
+        Vector baseDir = target.getLocation().add(0, 1.0, 0).toVector().subtract(start.toVector()).normalize();
+        broadcastNearby(bLoc, 45.0, "&8&l[El Silbón] &7Marrow Barrage!");
+        w.playSound(start, Sound.ENTITY_SKELETON_SHOOT, 1.0f, 0.65f);
+        for (double deg : new double[]{-18, 0, 18}) {
+            double rad = Math.toRadians(deg);
+            double cos = Math.cos(rad), sin = Math.sin(rad);
+            Vector dir = new Vector(baseDir.getX() * cos - baseDir.getZ() * sin, baseDir.getY(),
+                    baseDir.getX() * sin + baseDir.getZ() * cos).normalize();
+            Location cur = start.clone();
+            for (int step = 0; step < 18; step++) {
+                cur.add(dir.clone().multiply(0.9));
+                w.spawnParticle(Particle.ASH, cur, 2, 0.08, 0.08, 0.08, 0.01);
+                w.spawnParticle(Particle.SOUL, cur, 1, 0.05, 0.05, 0.05, 0.0);
+                for (Player p : nearbyPlayers(w, cur, 1.8)) {
+                    p.damage(dmg, body);
+                    p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 1, false, true));
+                    break;
+                }
             }
         }
     }

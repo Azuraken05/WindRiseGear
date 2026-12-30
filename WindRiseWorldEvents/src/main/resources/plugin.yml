@@ -1,0 +1,19 @@
+name: WindRiseWorldEvents
+version: 1.1.0
+main: me.windrise.worldevents.WorldEventsPlugin
+api-version: '26.3'
+softdepend: [Vault, EssentialsC, DiscordSRV, WindRiseSafeZones, WorldGuard, GriefPrevention]
+commands:
+  wevent:
+    aliases: [worldevent, events]
+    description: View or trigger Wilderness World Events
+    usage: /wevent [status | start <bloodmoon|meteor|leyline|seelie|starfall|goblin|harvest|voidstorm> | stop | reload]
+  fish:
+    aliases: [fishing, fishtourney]
+    description: Custom Weighted Fishing & 15-min Fishing Tournaments
+    usage: /fish [gui | sell | top | start | stop]
+permissions:
+  windriseevents.use:
+    default: true
+  windriseevents.admin:
+    default: op

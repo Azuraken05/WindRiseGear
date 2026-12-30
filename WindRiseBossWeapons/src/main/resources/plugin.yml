@@ -1,5 +1,5 @@
 name: BossWeapons
-version: 2.2.0
+version: 3.2.0
 main: me.windrise.weapons.BossWeaponsPlugin
 api-version: '26.3'
 description: Mythic stats, lore-accurate skills & mobile/Bedrock controls for all 53 WindRise boss weapons
@@ -8,7 +8,7 @@ commands:
   bossweapon:
     description: Manage, inspect, upgrade, and spawn WindRise boss weapons
     aliases: [bw]
-    usage: /bw <info | list | pity [player] | setpity <player> <n> | give <boss> [player] | upgrade | mobilemode | reload>
+    usage: /bw <info | list | pity [player] | setpity <player> <n> | give <boss> [player] | givearmor <boss> [player] | upgrade | mobilemode | reload>
     permission: bossweapons.use
   skill:
     description: Trigger your held boss weapon's Ultimate skill (mobile/Bedrock friendly)

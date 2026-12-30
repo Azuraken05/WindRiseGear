@@ -1,0 +1,26 @@
+gacha:
+  single-roll-cost: 25000.0
+  ten-roll-cost: 225000.0
+  soft-pity-start: 60
+  hard-pity: 75
+  soft-pity-step-percent: 6.0
+  base-mythic-percent: 1.5
+  base-epic-percent: 7.5
+  base-rare-percent: 15.0
+  base-uncommon-percent: 28.0
+  duplicate-refund-percent: 0.25
+
+trader:
+  name: "&d&l✦ Azurara &7(Pet Merchant)"
+  world: "world"
+  x: 0.5
+  y: 100.0
+  z: 0.5
+  yaw: 0.0
+  auto-spawn-at-world-spawn: true
+
+discord:
+  enabled: true
+  channel-name: "global"
+  channel-id: ""
+  role-ping: ""

@@ -41,8 +41,12 @@ schemes/
 *.zip
 *.mcpack
 *.pem
-ShopUpdate/
-BossesUpdate/output/
-PatchV10Update/
-Reference Skin/
-TikTokPromo/
+/ShopUpdate/
+/BossesUpdate/output/
+/PatchV10Update/
+/PatchV15Update/
+/Pets/
+/Reference Skin/
+/TikTokPromo/
+/Horror Sounds/
+/Texture Update/

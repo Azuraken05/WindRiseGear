@@ -57,6 +57,10 @@ public final class PassiveEngine implements Listener {
             long now = System.currentTimeMillis();
             for (Player p : Bukkit.getOnlinePlayers()) {
                 if (p.isDead() || !p.isOnline()) continue;
+                if (delusionUntil.getOrDefault(p.getUniqueId(), 0L) > now) {
+                    p.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, p.getLocation().add(0, 1.0, 0), 4, 0.35, 0.55, 0.35, 0.02);
+                    p.getWorld().spawnParticle(Particle.WITCH, p.getLocation().add(0, 0.9, 0), 2, 0.3, 0.45, 0.3, 0.01);
+                }
                 BossWeaponProfile prof = registry.match(p.getInventory().getItemInMainHand());
                 if (prof == null) continue;
                 applyHeldAura(p, prof, now);
@@ -145,12 +149,12 @@ public final class PassiveEngine implements Listener {
             }
             // Raiden Eye of Stormy Judgment coordinated slash
             if (stormyEyeUntil.getOrDefault(u, 0L) > now) {
-                dmg += 10.0;
+                dmg += 15.0;
                 victim.getWorld().spawnParticle(Particle.WITCH, victim.getLocation().add(0, 1, 0), 6, 0.3, 0.4, 0.3, 0.04);
             }
             // Childe Delusion bonus
             if (delusionUntil.getOrDefault(u, 0L) > now) {
-                dmg += 10.0;
+                dmg += 15.0;
                 victim.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, victim.getLocation().add(0, 1, 0), 6, 0.3, 0.3, 0.3, 0.04);
             }
 
@@ -167,7 +171,7 @@ public final class PassiveEngine implements Listener {
                 }
                 case "mahoraga" -> {
                     if (victim instanceof Zombie || victim instanceof AbstractSkeleton || victim instanceof Wither) {
-                        dmg += 10.0;
+                        dmg += 15.0;
                     }
                 }
                 case "meta" -> {
@@ -176,7 +180,7 @@ public final class PassiveEngine implements Listener {
                         for (LivingEntity other : protection.findHostileTargets(attacker, victim.getLocation(), 5.0, 2)) {
                             if (!other.equals(victim)) {
                                 other.setNoDamageTicks(0);
-                                other.damage(12.0, attacker);
+                                other.damage(18.0, attacker);
                                 other.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, other.getLocation().add(0, 1, 0), 6, 0.2, 0.3, 0.2, 0.03);
                                 break;
                             }
@@ -191,7 +195,7 @@ public final class PassiveEngine implements Listener {
                     if (hits % 3 == 0) {
                         for (LivingEntity other : protection.findHostileTargets(attacker, victim.getLocation(), 5.0, 3)) {
                             other.setNoDamageTicks(0);
-                            other.damage(11.0, attacker);
+                            other.damage(16.0, attacker);
                             other.getWorld().spawnParticle(Particle.WITCH, other.getLocation().add(0, 1, 0), 6, 0.2, 0.4, 0.2, 0.04);
                         }
                     }
@@ -206,10 +210,10 @@ public final class PassiveEngine implements Listener {
                 case "raiden" -> resolveStacks.merge(u, 1, (a, b) -> Math.min(10, a + b));
                 case "ronova" -> victim.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 80, 0, false, true));
                 case "boreas", "seren" -> victim.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 0, false, true));
-                case "narwhal" -> dmg += 7.5;
+                case "narwhal" -> dmg += 12.0;
                 case "phainon" -> {
                     int s = coreflameStacks.merge(u, 1, (a, b) -> Math.min(6, a + b));
-                    dmg += s * 2.0;
+                    dmg += s * 3.0;
                     victim.setFireTicks(Math.max(victim.getFireTicks(), 40));
                 }
                 case "aha" -> {
@@ -240,7 +244,7 @@ public final class PassiveEngine implements Listener {
                 case "yabuli" -> {
                     if (victim.getHealth() / maxHp(victim) > 0.70) dmg *= 1.25;
                 }
-                case "sukuna" -> applyBleed(attacker, victim, 5.0, 3);
+                case "sukuna" -> applyBleed(attacker, victim, 7.5, 3);
                 case "hakari" -> {
                     if (isCrit) {
                         heal(attacker, 3.0);
@@ -256,9 +260,9 @@ public final class PassiveEngine implements Listener {
                     if (!victim.isOnGround()) victim.setVelocity(victim.getVelocity().setY(-1.2));
                 }
                 case "zeus" -> {
-                    if (ThreadLocalRandom.current().nextInt(100) < 20) {
+                    if (ThreadLocalRandom.current().nextInt(100) < 25) {
                         victim.getWorld().strikeLightningEffect(victim.getLocation());
-                        dmg += 14.0;
+                        dmg += 20.0;
                     }
                 }
                 case "hades" -> {
@@ -284,7 +288,7 @@ public final class PassiveEngine implements Listener {
                     if (idx == 0) victim.setFireTicks(Math.max(victim.getFireTicks(), 60));
                     else if (idx == 1) victim.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 1, false, true));
                     else if (idx == 2) victim.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, victim.getLocation().add(0, 1, 0), 6, 0.2, 0.3, 0.2, 0.04);
-                    else dmg += 9.0;
+                    else dmg += 14.0;
                 }
                 default -> {}
             }
@@ -397,7 +401,7 @@ public final class PassiveEngine implements Listener {
             dead.getWorld().playSound(dead.getLocation(), Sound.ENTITY_PLAYER_SPLASH_HIGH_SPEED, 0.7f, 1.3f);
             for (LivingEntity e : protection.findHostileTargets(killer, dead.getLocation(), 5.0, 6)) {
                 e.setNoDamageTicks(0);
-                e.damage(18.0, killer);
+                e.damage(26.0, killer);
             }
         }
     }
