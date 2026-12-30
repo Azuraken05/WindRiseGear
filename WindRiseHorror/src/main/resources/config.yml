@@ -1,0 +1,41 @@
+# WindRiseHorror 1.0.0 - Folklore & Psychological Night Encounters
+# Uses custom audio merged into WindRise-BossGear-Java-v12.zip / Bedrock-v7.mcpack
+
+settings:
+  enabled: true
+  # Overworld night window (13000 = sunset, 18000 = midnight, 23500 = just before sunrise)
+  night-start-tick: 13000
+  night-end-tick: 23500
+  # How often to roll random encounters for eligible players
+  check-interval-seconds: 45
+  # Percent chance per eligible player per check interval
+  trigger-chance-percent: 18.0
+  # Minimum cooldown (seconds) between encounters for the same player
+  player-cooldown-seconds: 300
+  # Also allow eerie encounters deep underground even during daytime
+  allow-in-caves: true
+  cave-max-y: 40
+  cave-max-sky-light: 2
+  # Automatically skip WindRiseSafeZones / Central Hub
+  respect-safezones: true
+  # Never interrupt dungeon runs
+  ignore-dungeon-world: true
+  # Play subtle pitched vanilla sounds alongside custom windrise:horror.* audio
+  use-vanilla-fallback-sounds: true
+  # Rare wake-up fright when trying to sleep during a haunted night
+  sleep-scare-chance-percent: 12.0
+  # Chance that an El Silbon whistle turns into a 2-minion Restless Bones mini-ambush (drops diamonds!)
+  silbon-ambush-chance-percent: 15.0
+  # Allow fake chat/whisper hallucinations using another real online player's name (only the victim sees it!)
+  allow-fake-friend-chat: true
+
+weights:
+  white_lady: 20
+  kapre: 18
+  tiktik: 18
+  silbon_whistle: 16
+  corrupted_mimic: 14
+  psst_whisper: 16
+  cursed_night_music: 14
+  fake_player_chat: 22
+  hallucination_flash: 20

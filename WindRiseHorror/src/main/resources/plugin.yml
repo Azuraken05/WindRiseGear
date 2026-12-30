@@ -1,0 +1,19 @@
+name: WindRiseHorror
+version: 1.1.0
+main: me.windrise.horror.WindRiseHorrorPlugin
+api-version: '26.3'
+description: Folklore & psychological night horror encounters (White Lady, Kapre, Tiktik/Aswang, El Silbon, Corrupted Mimic) with custom audio & private PMs
+softdepend: [WindRiseSafeZones, WindRiseBosses]
+commands:
+  horror:
+    description: Toggle, check, or trigger WindRiseHorror night encounters
+    aliases: [haunt]
+    usage: /horror <toggle | status | trigger <type|random> [player] | stop [player] | reload>
+    permission: windrisehorror.use
+permissions:
+  windrisehorror.use:
+    description: Toggle or check personal horror encounters
+    default: true
+  windrisehorror.admin:
+    description: Trigger, stop, or reload WindRiseHorror encounters
+    default: op
