@@ -1,6 +1,6 @@
 # WindRise Plugin Suite — Server Folder Setup Guide
 
-This guide walks server owners through the exact `plugins/` folder layout, resource pack setup, configuration steps, and in-game setup commands for all 8 WindRise plugins.
+This guide walks server owners through the exact `plugins/` folder layout, resource pack setup, configuration steps, and in-game setup commands for all 11 WindRise plugins.
 
 ---
 
@@ -45,15 +45,29 @@ server/
     │   ├── config.yml              # Timezone (Asia/Manila), countdown, despawn timer, boss pool, Discord
     │   └── data.yml                # Auto-saved boss spawn point & /boss join location
     │
-    ├── WindRiseBosses-1.2.0.jar
+    ├── WindRiseBosses-1.3.0.jar
     ├── WindRiseBosses/
     │   └── config.yml              # El Silbon & Krampus stats, cooldowns, drops, sounds, messages
     │
-    ├── WindRiseBossWeapons-2.2.0.jar  # Remove any legacy BossWeapons-1.0.0*.jar!
+    ├── BossWeapons-3.2.0.jar       # Remove any legacy BossWeapons-1.0.0*.jar!
     ├── BossWeapons/
-    │   ├── config.yml              # Damage scale, cooldowns, mobile controls, protection, pity system
+    │   ├── config.yml              # Damage scale, cooldowns, mobile controls, crosshairs, armor passives, pity
     │   ├── pity.yml                # Auto-saved per-player Boss Weapon Pity progress & stats
     │   └── players.yml             # Auto-saved Mobile Mode toggles
+    │
+    ├── ClassMage-2.1.0.jar         # Drop-in replacement for legacy ClassMage
+    ├── ClassMage/
+    │   ├── config.yml              # Max level (50), mana multiplier (0.50), perks, XP, admin spam
+    │   └── data.yml                # Auto-saved player mage class, level, XP & active spell
+    │
+    ├── WindRisePets-1.2.1.jar
+    ├── WindRisePets/
+    │   ├── config.yml              # Gacha prices, 60/75 pity, Azurara trader coords, Discord alerts
+    │   └── pets.yml                # Auto-saved player pet ownership, levels & pity counters
+    │
+    ├── WindRiseWorldEvents-1.1.0.jar
+    ├── WindRiseWorldEvents/
+    │   └── config.yml              # 8 World Event intervals/durations, fishing tourney prizes, Discord alerts
     │
     ├── WindRiseBuilds-1.0.0.jar
     ├── WindRiseBuilds/
@@ -72,15 +86,16 @@ server/
     │   ├── config.yml              # Auth (Bedrock auto-login), Boss-Safe Anti-Lag, Exploit Guard
     │   └── auth.yml                # Auto-saved PBKDF2-SHA256 salted password hashes & sessions
     │
-    └── Geyser-Spigot/              # Optional (for Bedrock/mobile custom boss textures)
+    └── Geyser-Spigot/              # Optional (for Bedrock/mobile custom boss & pet textures)
         ├── packs/
         │   └── <your-bedrock-pack>.mcpack
         └── custom_mappings/
             ├── windrise_weapons.json
-            └── windrise_armor.json
+            ├── windrise_armor.json
+            └── windrise_pets.json
 ```
 
-> **Note:** You can install any combination of these plugins independently. You do **not** need all 8 if you only want specific features (`WindRiseGear` automatically reads `WindRiseDungeons/data.yml` for **Deepest Dungeon** rankings, `WindRiseBossEvents` automatically detects `WindRiseBosses`, and `WindRiseBosses` automatically hands off weapon abilities when `BossWeapons` is installed).
+> **Note:** You can install any combination of these plugins independently. You do **not** need all 11 if you only want specific features (`WindRiseGear` automatically reads `WindRiseDungeons/data.yml` for **Deepest Dungeon** rankings, `WindRiseBossEvents` automatically detects `WindRiseBosses`, and `WindRiseBosses` automatically hands off weapon abilities when `BossWeapons` is installed).
 
 ---
 
@@ -94,7 +109,7 @@ server/
    - **WindRiseDungeons:** *(optional)* put dungeon arena schematics into `plugins/WindRiseDungeons/schematics/`. If left empty, the plugin automatically uses its 12 built-in procedural dungeon themes.
 5. **Add the Resource Pack (for `WindRiseBosses` custom textures & sounds):**
    - **Java:** Host your zipped resource pack (e.g. via GitHub Releases) and set `require-resource-pack=true`, `resource-pack=<DIRECT_HTTPS_URL>`, and `resource-pack-sha1=<SHA1>` in `server.properties`.
-   - **Bedrock (Geyser):** Drop the matching `.mcpack` into `plugins/Geyser-Spigot/packs/` and the `windrise_weapons.json` / `windrise_armor.json` files into `plugins/Geyser-Spigot/custom_mappings/`.
+   - **Bedrock (Geyser):** Drop the matching `.mcpack` into `plugins/Geyser-Spigot/packs/` and the `windrise_weapons.json`, `windrise_armor.json`, and `windrise_pets.json` files into `plugins/Geyser-Spigot/custom_mappings/`.
    - See `BossesUpdate/DEPLOY.md` and `BossesUpdate/WindRiseBosses_RP/README_SOUNDS.txt` for details (vanilla fallback sounds work automatically without custom `.ogg` files).
 6. **Check key `config.yml` options:**
    - `plugins/WindRiseGear/config.yml`:
@@ -116,10 +131,21 @@ server/
      - `sounds.use-vanilla-fallback`: `true`.
      - Adjust `silbon.*` and `krampus.*` HP, armor, damage, cooldowns, drops, and messages.
    - `plugins/BossWeapons/config.yml` (`WindRiseBossWeapons`):
-     - `settings.*`: `damage-scale`, `cooldown-mult`, `max-targets`, `auto-upgrade-on-hold`.
+     - `settings.*`: `damage-scale`, `cooldown-mult`, `max-targets`, `auto-upgrade-on-hold`, `admin-spam-skills`.
      - `mobile.*`: `double-tap-window-ms`, `auto-detect-bedrock`, `offhand-swap-ult`, `actionbar-hud`.
      - `protection.*`: `respect-safezones`, `allow-pvp-skills`.
      - `pity.*`: `enabled`, `hard-pity` (`10`), `soft-pity-start` (`6`), `base-chance` (`5.0`), `soft-pity-step` (`15.0`), `min-damage` (`10.0`), `broadcast-pity-drops`.
+     - `armor-passives.enabled`, `bow-crosshair.enabled`, `boss-visuals.hide-mob-body`, `boss-skills.enabled`.
+   - `plugins/ClassMage/config.yml`:
+     - `max-level` (`50`), `mana-cost-multiplier` (`0.50`), `perks-enabled` (`true`), `admin-spam-skills` (`true`), `safezone-block-offensive` (`true`), `xp.*`.
+   - `plugins/WindRisePets/config.yml`:
+     - `gacha.*`: `single-roll-cost` (`25000`), `ten-roll-cost` (`225000`), `soft-pity-start` (`60`), `hard-pity` (`75`), `duplicate-refund-percent` (`0.25`).
+     - `trader.*`: Azurara's name & Central spawn coordinates (`auto-spawn-at-world-spawn`).
+     - `discord.*`: DiscordSRV channel for Mythic pull announcements.
+   - `plugins/WindRiseWorldEvents/config.yml`:
+     - `world-events.*`: `interval-minutes` (`25`), `seelie-spawn-interval-minutes` (`12`), per-event durations.
+     - `fishing.*`: `custom-fish-enabled`, `tournament-interval-minutes` (`60`), `tournament-duration-minutes` (`15`), `rewards.*` (`50k`/`25k`/`10k`/`2k`).
+     - `discord.*`: DiscordSRV channel for events, tourneys, winners & Mythic fish.
    - `plugins/WindRiseSecurity/config.yml`:
      - `auth.*`: `enabled`, `auto-login-bedrock` (`true`), `session-minutes` (`30`), `timeout-seconds` (`60`), `max-failed-attempts` (`5`), `lockout-minutes` (`5`), `max-accounts-per-ip` (`3`).
      - `lag.*`: `item-clear-interval-seconds` (`300`), `min-item-age-seconds` (`20`), `max-mobs-per-chunk` (`35`), `max-projectiles-per-chunk` (`25`), `redstone-clock-limit` (`45`).
@@ -206,6 +232,32 @@ Spawn whichever clickable Hub NPCs you want (stand where the NPC should face):
 /wrsec resetpass <player> <pw> # safely reset a forgotten password without losing progress
 ```
 
+### H. Set Up ClassMage (`ClassMage`)
+```text
+/mage                          # open ClassMage class selection / progress menu
+/mage spells                   # browse unlocked spells (14 classes, 112 spells)
+/mage perks                    # view passive perks (Lv. 1, 15, 30, 45)
+/mage wand                     # reclaim your Mage Wand
+/mageorb <player> [amount]     # give Mage Orbs for switching class
+```
+
+### I. Set Up Companion Pets & Azurara (`WindRisePets`)
+```text
+/pets settrader                # stand where Azurara (Pet Merchant) should stay in /central
+/pets                          # open Pet collection & gacha GUI
+/pets trade <player>           # start a safe 54-slot pet trade (/pets accept | /pets decline)
+/pets give <player> <petId>    # grant a specific pet by ID
+/pets setpity <player> <n>     # set a player's gacha pity counter (60 soft / 75 hard)
+```
+
+### J. Set Up Wilderness World Events & Fishing Tournaments (`WindRiseWorldEvents`)
+```text
+/wevent status                 # check active event and countdown to the next
+/wevent start <event>          # bloodmoon|meteor|leyline|seelie|starfall|goblin|harvest|voidstorm
+/fish                          # open Custom Weighted Fishing GUI (/fish sell | /fish top)
+/fish start                    # start a 15-minute Fishing Tournament right away
+```
+
 ---
 
 ## 5. Permissions
@@ -217,6 +269,9 @@ Spawn whichever clickable Hub NPCs you want (stand where the NPC should face):
 | `WindRiseBossEvents` | `windrisebossevents.use` | `windrisebossevents.admin` |
 | `WindRiseBosses` | — | `wrboss.admin` |
 | `BossWeapons` (`WindRiseBossWeapons`) | `bossweapons.use` | `bossweapons.admin` |
+| `ClassMage` | `classmage.use` | `classmage.admin` |
+| `WindRisePets` | `windrisepets.use` | `windrisepets.admin` |
+| `WindRiseWorldEvents` | `windriseevents.use` | `windriseevents.admin` |
 | `WindRiseBuilds` | — | `windrisebuilds.admin` |
 | `WindRiseSafeZones` | — | `windrisesafezones.admin` |
 | `WindRiseSecurity` | `windrisesecurity.use` | `windrisesecurity.admin` *(+ `windrisesecurity.bypass`)* |
@@ -227,6 +282,6 @@ Spawn whichever clickable Hub NPCs you want (stand where the NPC should face):
 
 1. Stop your server.
 2. Delete only the old `.jar` file (e.g. `WindRiseDungeons-1.2.0.jar`) and drop the new `.jar` into `plugins/`.
-3. **Do NOT delete `data.yml`, `pity.yml`, `players.yml`, or `auth.yml`** — they store your saved hub coordinates, boss/wave spawn points, leaderboards, daily streaks, dungeon checkpoints, Boss Weapon Pity progress, Mobile Mode toggles, and registered player accounts.
+3. **Do NOT delete `data.yml`, `pity.yml`, `players.yml`, `pets.yml`, or `auth.yml`** — they store your saved hub coordinates, boss/wave spawn points, leaderboards, daily streaks, dungeon checkpoints, Boss Weapon Pity progress, Mobile Mode toggles, Mage classes/levels, owned companion pets & gacha pity, and registered player accounts.
 4. Either merge new options from the updated default `config.yml` or back up your old `config.yml`, regenerate a fresh one on startup, and copy your custom values over.
 5. Start the server and run each plugin's `reload` command after any config edits.
